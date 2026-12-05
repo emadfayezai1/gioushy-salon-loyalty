@@ -1,0 +1,1 @@
+ALTER TABLE settings ADD COLUMN offer_text TEXT NOT NULL DEFAULT '';
