@@ -42,6 +42,12 @@ export async function GET(req){
   const code=qr(0,"M");code.addData(new URL(req.url).origin+"/#visit="+env.TABLE_KEY);code.make();
   return new Response(code.createSvgTag(7,28),{headers:{"Content-Type":"image/svg+xml","Cache-Control":"no-store"}});
  }
+ if(new URL(req.url).searchParams.has("memberQr")){
+  const holder=await member(req);
+  if(!holder)return json({},401);
+  const code=qr(0,"M");code.addData(holder.id);code.make();
+  return new Response(code.createSvgTag(6,18),{headers:{"Content-Type":"image/svg+xml","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});
+ }
  return json(await state(req));
 }
 export async function POST(req){

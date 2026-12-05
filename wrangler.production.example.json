@@ -21,8 +21,9 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "REPLACE_WITH_EXISTING_D1_NAME",
-      "database_id": "REPLACE_WITH_EXISTING_D1_ID"
+      "database_name": "gioushy-loyalty",
+      "database_id": "d16b568d-1261-4959-8857-84ec7d3dcde6",
+      "migrations_dir": "drizzle"
     }
   ]
 }
