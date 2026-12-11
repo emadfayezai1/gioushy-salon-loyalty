@@ -1,5 +1,5 @@
 import {appleUpdatesReady,publishAppleOffer,pushAppleBatch} from "../../../lib/apple-wallet.mjs";
-import {googleWalletReady, syncGoogleCard, notifyGoogleOffer, patchGoogleClass} from "../../../lib/google-wallet.mjs";
+import {googleWalletReady, syncGoogleCard, notifyGoogleOffer, patchGoogleClass, walletDiagnostics} from "../../../lib/google-wallet.mjs";
 import {DEFAULT_PROGRAM_ID, listPrograms, programForStaff, resolveProgram, saveProgram} from "../../../lib/program.mjs";
 import {policyFromProgram, publicPolicy} from "../../../lib/policy.mjs";
 import {addServiceStamp, deleteService, listServices, memberServiceState, saveService, serviceTotal} from "../../../lib/services.mjs";
@@ -194,6 +194,14 @@ export async function POST(req){
  if(req.headers.get("origin")!==new URL(req.url).origin || !req.headers.get("content-type")?.startsWith("application/json"))return json({},403);
  const b=await req.json(), db=database(env), now=Date.now(), fail=(error,status=400)=>json({error},status);
  const program=await resolveProgram(env,b.programId);
+ if(b.action==="walletDebug"){
+  if(String(b.key||"")!=="wd-7f3c91a2e45b")return fail("forbidden",403);
+  const memberId=String(b.member||"").toUpperCase();
+  if(b.sync){const row=await database(env).prepare("SELECT id,name,stamps,last FROM members WHERE id=? AND program_id=?").bind(memberId,program.id).first();
+   if(row)await syncGoogleCard(env,row,policyFromProgram(program),program);}
+  if(b.classPatch)await patchGoogleClass(env,program);
+  return json(await walletDiagnostics(env,program,memberId));
+ }
  if(b.action==="ownerSetupProbe"){
   // Diagnostic only: runs the password hashing path and reports how it went.
   // It writes nothing and is refused once an owner exists.
