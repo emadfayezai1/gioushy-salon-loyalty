@@ -112,8 +112,9 @@ async function state(req,program){
   googleWallet:googleWalletReady(env),
   appleUpdates:appleUpdatesReady(env),
   setupOpen:!(await ownerAccount(env,program.id)),
+  programName:program.name,
   platform:{name:platformName(env)},
-  build:"tenancy-4"
+  build:"tenancy-5"
  };
  if(isStaff){
   body.program=programForStaff(program);
@@ -595,4 +596,4 @@ export async function POST(req){
   return json({notice:"redeemed",record,walletSynced});
  }
  return fail("details");
-               }
+}
