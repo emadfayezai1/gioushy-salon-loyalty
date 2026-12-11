@@ -108,10 +108,13 @@ export default function Home(){
  // Which business this page is for: /c/<slug> on the platform, nothing on the
  // root, where the default business answers.
  const tenant=()=>{try{const hit=/^\/c\/([a-z0-9-]{1,40})/i.exec(location.pathname||"");return hit?hit[1].toLowerCase():""}catch{return ""}};
+ // Browser-only values must never be read during the server render: the page
+ // renders on the server first, where neither storage nor location exists.
+ const visitKey=()=>{try{return sessionStorage.getItem("visit")||""}catch{return ""}};
  const post=async(body)=>{const slug=tenant()||scanProgram;const r=await fetch("/api/loyalty",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(slug?{...body,programId:slug}:body)});const v=await r.json();if(!r.ok){const err=Error(v.error||"network");err.detail=v.detail||"";throw err}return v};
  async function refresh(){
   const slug=tenant();
-  const visit=slug?"":(sessionStorage.getItem("visit")||"");
+  const visit=slug?"":visitKey();
   const query=slug?"?program="+encodeURIComponent(slug):(visit?"?scan="+encodeURIComponent(visit):"");
   const r=await fetch("/api/loyalty"+query,{cache:"no-store"});
   if(r.status===404){GONE(true);throw Error("notFound")}
@@ -189,7 +192,7 @@ export default function Home(){
   {[["admin","الاستقبال"],["settings","تعديل الكارت"],["customers","العملاء"],["messages","الرسايل"],["staff","الموظفين"],["account","الحساب"]].map(([key,label])=>
    <button key={key} type="button" className={"shell-tab"+(mode===key?" active":"")} disabled={key!=="admin"&&key!=="settings"&&data.staffRole!=="owner"} onClick={()=>M(key)}>{label}</button>)}
  </nav>:null;
- const onPlatformRoot=!tenant()&&!scanProgram&&!sessionStorage.getItem("visit");
+ const onPlatformRoot=!tenant()&&!scanProgram&&!visitKey();
  if(loaded&&onPlatformRoot&&!data.staff&&!data.member&&mode!=="admin")return <><header className="landing-head"><span className="landing-brand"><span className="landing-brand-mark">EF</span>{data.platform?.name||"EF Stamp"}</span><button className="lang" onClick={()=>{E(!en);localStorage.setItem("lang",en?"ar":"en")}}>{en?"العربية":"English"}</button></header><Landing t={t} en={en} platform={data.platform?.name||"EF Stamp"} onDone={()=>refresh().catch(()=>{})}/></>;
  if(gone)return <><main><section className="band gone-page"><span className="eyebrow">{t("مش موجودة","Not found")}</span><h1>{t("الصفحة دي مش موجودة","This page does not exist")}</h1><p>{t("الرابط ده مش تابع لأي محل على المنصة. اتأكد من اللينك، أو ابدأ من صفحة المنصة.","This link does not belong to a business on the platform. Check the link, or start from the platform page.")}</p><a className="primary" href="/">{t("صفحة المنصة","Platform page")}</a></section></main></>;
  return <><header>{(data.logoUrl||data.wideLogoUrl)?<img src={data.logoUrl||data.wideLogoUrl} alt={data.shopName||"Loyalty card"}/>:<span className="brand-fallback">{data.programName||data.shopName||""}</span>}<button className="lang" onClick={()=>{E(!en);localStorage.setItem("lang",en?"ar":"en")}}>{en?"العربية":"English"}</button></header><main>
