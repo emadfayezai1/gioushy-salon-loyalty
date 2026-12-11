@@ -33,7 +33,7 @@ function Landing({t,en,platform,onDone}){
   try{
    if(view==="signup"){
     const made=await call({action:"businessSignup",businessName:form.businessName,phone:form.phone||"",email:form.email,password:form.password,slug:form.slug||form.businessName});
-    if(made&&made.programId){location.href="/app?wizard=1&program="+encodeURIComponent(made.programId);return}
+    if(made&&made.programId){location.href="/app?program="+encodeURIComponent(made.programId);return}
    }else{
     const session=await call({action:"ownerLogin",email:form.email,password:form.password});
     if(session&&session.programId){location.href="/app?program="+encodeURIComponent(session.programId);return}
@@ -535,4 +535,4 @@ function CardWizard({shopName,onDone,busy}){
    </section>}
   </div>
  </div>;
-}
+  }
