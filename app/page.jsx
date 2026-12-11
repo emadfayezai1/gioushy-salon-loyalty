@@ -33,10 +33,10 @@ function Landing({t,en,platform,onDone}){
   try{
    if(view==="signup"){
     const made=await call({action:"businessSignup",businessName:form.businessName,email:form.email,password:form.password,slug:form.slug||form.businessName});
-    if(made&&made.programId){location.href="/staff?program="+encodeURIComponent(made.programId);return}
+    if(made&&made.programId){location.href="/app?program="+encodeURIComponent(made.programId);return}
    }else{
     const session=await call({action:"ownerLogin",email:form.email,password:form.password});
-    if(session&&session.programId){location.href="/staff?program="+encodeURIComponent(session.programId);return}
+    if(session&&session.programId){location.href="/app?program="+encodeURIComponent(session.programId);return}
     onDone&&onDone();
     location.reload();
     return;
