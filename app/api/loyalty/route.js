@@ -1,5 +1,5 @@
 import {appleUpdatesReady,publishAppleOffer,pushAppleBatch} from "../../../lib/apple-wallet.mjs";
-import {googleWalletReady, syncGoogleCard, notifyGoogleOffer, patchGoogleClass, walletDiagnostics, walletRawObjectPatch, walletRawClassPatch} from "../../../lib/google-wallet.mjs";
+import {createGoogleClass, googleWalletReady, syncGoogleCard, notifyGoogleOffer, patchGoogleClass, walletDiagnostics, walletRawObjectPatch, walletRawClassPatch} from "../../../lib/google-wallet.mjs";
 import {DEFAULT_PROGRAM_ID, createProgram, listPrograms, platformName, programForStaff, resolveProgram, saveProgram} from "../../../lib/program.mjs";
 import {policyFromProgram, publicPolicy} from "../../../lib/policy.mjs";
 import {addServiceStamp, deleteService, listServices, memberServiceState, saveService, serviceTotal} from "../../../lib/services.mjs";
@@ -113,7 +113,7 @@ async function state(req,program){
   appleUpdates:appleUpdatesReady(env),
   setupOpen:!(await ownerAccount(env,program.id)),
   platform:{name:platformName(env)},
-  build:"tenancy-3"
+  build:"tenancy-4"
  };
  if(isStaff){
   body.program=programForStaff(program);
@@ -312,7 +312,17 @@ export async function POST(req){
   // Credentials of record stay on the owner row; this row never holds a secret.
   await db.prepare("INSERT INTO accounts(id,email,password_hash,password_salt,program_id,role,verified,created) VALUES(?,?,?,?,?,?,?,?)")
     .bind(crypto.randomUUID().replaceAll("-","").slice(0,20),email,"","",created.program.id,"owner",0,Date.now()).run();
-  return json({ok:true,programId:created.program.id,slug:created.slug,platform:{name:platformName(env)}});
+  // The business's own Wallet class, so its customers can add a pass from day
+  // one. A failure here must never cost the business its account: the card
+  // still works as a QR card, and the class can be created on a later save.
+  let walletClass=null;
+  try{
+    walletClass=await createGoogleClass(env,created.program);
+    if(walletClass?.ok&&walletClass.classId){
+      await db.prepare("UPDATE programs SET google_class_id=? WHERE id=?").bind(walletClass.classId,created.program.id).run();
+    }
+  }catch{}
+  return json({ok:true,programId:created.program.id,slug:created.slug,walletClass:walletClass?.ok?{ready:true,review:"pending"}:{ready:false,reason:walletClass?.reason||"unknown"},platform:{name:platformName(env)}});
  }
  if(b.action==="register"){
   const name=String(b.name||"").trim(), phone=String(b.phone||"").replace(/[\s()-]/g,"").replace(/^\+20/,"0").replace(/^0020/,"0");
@@ -585,4 +595,4 @@ export async function POST(req){
   return json({notice:"redeemed",record,walletSynced});
  }
  return fail("details");
-}
+               }
