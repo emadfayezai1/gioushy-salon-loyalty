@@ -96,6 +96,7 @@ export default function Home(){
   {inviteLink&&<div className="invite-row"><input readOnly dir="ltr" value={inviteLink}/><button className="link" type="button" onClick={()=>navigator.clipboard?.writeText(inviteLink)}>{t("انسخ اللينك","Copy link")}</button></div>}
   <small>{data.invite.invited>0?t("انضم "+data.invite.invited+" من دعوتك","+"+data.invite.invited+" joined with your code"):t("لسه محدش انضم بكودك.","Nobody has joined with your code yet.")}</small>
  </section>}
+ {m&&data.tier?.current&&<section className="tier"><div className="tier-badge"><b>{data.tier.current.name}</b>{data.tier.current.perk&&<small>{data.tier.current.perk}</small>}</div>{data.tier.next&&<small className="tier-next">{t("بعد "+data.tier.next.remaining+" زيارة توصل لـ "+data.tier.next.name,data.tier.next.remaining+" more visits to "+data.tier.next.name)}</small>}</section>}
  {recovery&&<aside>{t("احتفظ بالكود ده عشان تفتح كارتك على جهاز تاني.","Save this code to open your card on another device.")}<code>{recovery}</code></aside>}
  {m&&coupons.length>0&&<section className="coupons"><h2>{t("كوبوناتك","Your coupons")}</h2>
   {coupons.map(item=><div key={item.id} className={"coupon"+(item.mine?.redeemed?" used":"")}>
