@@ -43,7 +43,12 @@ function cleanProgramPatch(input){
   if(!/^#[0-9a-fA-F]{6}$/.test(value))return {error:"details"};
   patch[field]=value.toUpperCase();
  }
- for(const [field,min,max] of [["goal",1,20],["discount",1,100],["cooldownHours",1,720],["validityDays",0,3650]]){
+ if("mode" in input){
+  const value=String(input.mode??"").trim();
+  if(!["stamps","points","discount"].includes(value))return {error:"details"};
+  patch.mode=value;
+ }
+ for(const [field,min,max] of [["goal",1,20],["discount",1,100],["cooldownHours",1,720],["validityDays",0,3650],["pointsPerVisit",1,100]]){
   if(!(field in input))continue;
   const value=Number(input[field]);
   if(!Number.isInteger(value)||value<min||value>max)return {error:"details"};
@@ -285,7 +290,9 @@ export async function POST(req){
  }
  if(b.action==="staffVisit"){
   const policy=policyFromProgram(program);
-  const credited=await db.prepare("UPDATE members SET stamps=stamps+1,last=? WHERE id=? AND program_id=? AND last<=? AND stamps<? RETURNING id,name,stamps,last").bind(now,id,program.id,now-policy.cooldownMs,policy.goal).first();
+  // In points mode a visit earns the program's points, not one stamp.
+  const step=policy.mode==="points"?Math.max(1,policy.pointsPerVisit):1;
+  const credited=await db.prepare("UPDATE members SET stamps=MIN(stamps+?,?),last=? WHERE id=? AND program_id=? AND last<=? AND stamps<? RETURNING id,name,stamps,last").bind(step,policy.goal,now,id,program.id,now-policy.cooldownMs,policy.goal).first();
   const record=credited??await db.prepare("SELECT id,name,stamps,last FROM members WHERE id=? AND program_id=?").bind(id,program.id).first();
   if(!record)return fail("missing",404);
   const walletSynced=credited?await syncGoogleCard(env,record,policy,program):true;
@@ -305,7 +312,7 @@ export async function POST(req){
   const holder=await db.prepare("SELECT id FROM members WHERE id=? AND program_id=?").bind(id,program.id).first();
   if(!holder)return fail("missing",404);
   const policy=policyFromProgram(program);
-  const result=await addServiceStamp(env,program.id,holder.id,serviceId,policy.cooldownMs,now);
+  const result=await addServiceStamp(env,program.id,holder.id,serviceId,policy.cooldownMs,now,policy.mode==="points"?policy.pointsPerVisit:1);
   if(result.error==="missing")return fail("missing",404);
   const services=await memberServiceState(env,program.id,holder.id);
   const total=Math.min(policy.goal,serviceTotal(services));
