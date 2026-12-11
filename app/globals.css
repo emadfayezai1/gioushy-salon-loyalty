@@ -635,3 +635,16 @@ main:has(.editor) .customer-row{border-radius:16px;box-shadow:var(--shadow-1)}
  main:has(.shell-tab) > nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible;gap:6px;padding:6px}
  .shell-tab{font-size:13px;padding:9px 4px;text-align:center;white-space:normal;line-height:1.25}
 }
+/* One tab language across the whole product. */
+.tab-pill.active,.svc-tab.active{border-color:var(--orange);background:var(--orange);color:#fff}
+.tab-pill.active i{background:rgba(255,255,255,.22);color:#fff}
+.svc-tab.active{box-shadow:0 10px 20px -16px rgba(242,105,31,.9)}
+/* Editor at phone width: keep each row on one line and scroll it, never wrap. */
+@media (max-width:560px){
+ .svc-tabs{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;padding:0 2px 8px;scrollbar-width:none}
+ .svc-tabs::-webkit-scrollbar{display:none}
+ .svc-tab{flex:none}
+ .tab-strip{flex-wrap:nowrap;overflow-x:auto;gap:6px}
+ .tab-pill{padding:7px 10px;font-size:12px}
+ .tab-pill span{white-space:nowrap}
+}
