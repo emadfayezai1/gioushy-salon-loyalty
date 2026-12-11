@@ -24,6 +24,7 @@ const MESSAGES={
  network:"تعذّر الاتصال. جرّب تاني.",
  auth:"الجلسة انتهت. سجّل دخول الاستقبال تاني.",
  serviceSaved:"الخدمة اتحفظت.",
+ serviceStaged:"التعديل اتضاف. اضغط حفظ التعديلات تحت عشان يتحفظ ويتظبط على Wallet.",
  serviceDeleted:"الخدمة اتشالت.",
  hasStamps:"مش هينفع تمسح خدمة ليها أختام عند عملاء. اقفلها بدل ما تمسحها.",
  missing:"الخدمة مش موجودة. حدّث الصفحة وجرّب تاني.",
@@ -67,6 +68,9 @@ export default function CardSettings({program,programs,onSaved,onBack,onNotify})
  const [busy,setBusy]=useState(false);
  const [side,setSide]=useState("front");
  const [services,setServices]=useState([]);
+ const [savedServices,setSavedServices]=useState([]);
+ const [staged,setStaged]=useState(0);
+ const [deletedIds,setDeletedIds]=useState([]);
  const [previewService,setPreviewService]=useState("");
  const [svc,setSvc]=useState({id:"",name:"",goal:0,rewardText:"",active:true});
  const [svcStatus,setSvcStatus]=useState("");
@@ -76,7 +80,7 @@ export default function CardSettings({program,programs,onSaved,onBack,onNotify})
  const [tiers,setTiers]=useState([]);
  const [tier,setTier]=useState({id:"",name:"",threshold:0,perk:""});
  const [tierStatus,setTierStatus]=useState("");
- const dirty=useMemo(()=>JSON.stringify(draft)!==JSON.stringify(saved),[draft,saved]);
+ const dirty=useMemo(()=>JSON.stringify(draft)!==JSON.stringify(saved)||staged>0,[draft,saved,staged]);
  const goal=Math.min(20,Math.max(1,Number(draft.goal)||5));
  const shownServices=services.filter(item=>item.active!==false);
  const shown=shownServices.find(item=>item.id===previewService)||shownServices[0]||null;
@@ -89,10 +93,14 @@ export default function CardSettings({program,programs,onSaved,onBack,onNotify})
  async function save(){
   setBusy(true);setStatus("");
   try{
-   const response=await fetch("/api/loyalty",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"programSave",programId:draft.id,patch:draft})});
+   const payload={action:"editorSave",programId:draft.id,patch:draft,
+    services:services.map(item=>({id:item.id,name:item.name,goal:Number(item.goal)||0,rewardText:item.rewardText||"",active:item.active!==false})),
+    deletedServiceIds:deletedIds};
+   const response=await fetch("/api/loyalty",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
    const body=await response.json().catch(()=>({}));
    if(!response.ok)throw Error(body.error||"network");
    setSaved({...body.program});setDraft({...body.program});
+   setServices(body.services||[]);setSavedServices(body.services||[]);setDeletedIds([]);setStaged(0);
    setStatus(body.walletSynced===false?"savedWalletPending":"saved");
    onSaved?.();
   }catch(error){setStatus(MESSAGES[error.message]?error.message:"network")}
@@ -106,7 +114,7 @@ export default function CardSettings({program,programs,onSaved,onBack,onNotify})
   return result;
  }
 
- useEffect(()=>{call({action:"services"}).then(result=>setServices(result.services||[])).catch(()=>{})},[draft.id]);
+ useEffect(()=>{call({action:"services"}).then(result=>{setServices(result.services||[]);setSavedServices(result.services||[]);setStaged(0);setDeletedIds([])}).catch(()=>{})},[draft.id]);
  useEffect(()=>{call({action:"coupons"}).then(result=>setCoupons(result.coupons||[])).catch(()=>{})},[draft.id]);
  useEffect(()=>{call({action:"tiers"}).then(result=>setTiers(result.tiers||[])).catch(()=>{})},[draft.id]);
 
@@ -155,40 +163,24 @@ export default function CardSettings({program,programs,onSaved,onBack,onNotify})
   finally{setBusy(false)}
  }
 
- async function saveService(){
+ function saveService(){
   if(!svc.name.trim()){setSvcStatus("serviceName");return}
-  setBusy(true);setSvcStatus("");
-  try{
-   const result=await call({action:"serviceSave",service:{id:svc.id||undefined,name:svc.name,goal:Number(svc.goal)||0,rewardText:svc.rewardText,active:svc.active!==false}});
-   setServices(result.services||[]);
-   setSvc({id:"",name:"",goal:0,rewardText:"",active:true});
-   setSvcStatus("serviceSaved");
-   onSaved?.();
-  }catch(error){setSvcStatus(MESSAGES[error.message]?error.message:"network")}
-  finally{setBusy(false)}
+  const row={id:svc.id||("tmp-"+Date.now().toString(36)),name:svc.name.trim(),goal:Number(svc.goal)||0,rewardText:svc.rewardText||"",active:svc.active!==false};
+  setServices(list=>svc.id?list.map(item=>item.id===svc.id?{...item,...row}:item):[...list,row]);
+  setSvc({id:"",name:"",goal:0,rewardText:"",active:true});
+  setStaged(count=>count+1);setSvcStatus("serviceStaged");
  }
 
- async function saveServiceActive(item){
-  setBusy(true);setSvcStatus("");
-  try{
-   const result=await call({action:"serviceSave",service:{id:item.id,name:item.name,goal:item.goal||0,rewardText:item.rewardText||"",active:!item.active}});
-   setServices(result.services||[]);
-   setSvcStatus("serviceSaved");
-   onSaved?.();
-  }catch(error){setSvcStatus(MESSAGES[error.message]?error.message:"network")}
-  finally{setBusy(false)}
+ function saveServiceActive(item){
+  setServices(list=>list.map(row=>row.id===item.id?{...row,active:row.active===false}:row));
+  setStaged(count=>count+1);setSvcStatus("serviceStaged");
  }
 
- async function removeService(item){
-  setBusy(true);setSvcStatus("");
-  try{
-   const result=await call({action:"serviceDelete",serviceId:item.id});
-   setServices(result.services||[]);
-   if(previewService===item.id)setPreviewService("");
-   setSvcStatus("serviceDeleted");
-   onSaved?.();
-  }catch(error){setSvcStatus(MESSAGES[error.message]?error.message:"network")}
-  finally{setBusy(false)}
+ function removeService(item){
+  setServices(list=>list.filter(row=>row.id!==item.id));
+  if(!String(item.id).startsWith("tmp-"))setDeletedIds(list=>[...list,item.id]);
+  if(previewService===item.id)setPreviewService("");
+  setStaged(count=>count+1);setSvcStatus("serviceStaged");
  }
 
  const rowCounts=(()=>{
@@ -302,7 +294,7 @@ export default function CardSettings({program,programs,onSaved,onBack,onNotify})
     </button>
     {dirty&&<div className="save-bar">
      <span>فيه تعديلات مش متحفظة</span>
-     <div><button className="link" type="button" onClick={()=>{setDraft({...saved});setStatus("")}}>تجاهل</button>
+     <div><button className="link" type="button" onClick={()=>{setDraft({...saved});setServices([...savedServices]);setDeletedIds([]);setStaged(0);setStatus("");setSvcStatus("")}}>تجاهل</button>
      <button className="primary" type="button" disabled={busy} onClick={save}>{busy?"جاري الحفظ…":"حفظ التعديلات"}</button></div>
     </div>}
     {status&&<aside role="status" className="save-status">{MESSAGES[status]||status}</aside>}
