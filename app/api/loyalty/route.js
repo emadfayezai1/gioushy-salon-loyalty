@@ -6,7 +6,7 @@ import {addServiceStamp, deleteService, listServices, memberServiceState, saveSe
 import {claimCoupon, deleteCoupon, listCoupons, lookupClaim, memberCoupons, redeemClaim, saveCoupon} from "../../../lib/coupons.mjs";
 import {findInviter, invitedCount, linkReferral, memberInviteCode, referralMap} from "../../../lib/referrals.mjs";
 import {deleteTier, listTiers, memberVisits, saveTier, tierFor, visitMap} from "../../../lib/tiers.mjs";
-import {PIN_COOKIE, cleanPin, listStaff, loginOwner, loginPin, ownerAccount, recordVisit, saveOwnerAccount, saveStaff, staffFromCookie, staffStats} from "../../../lib/staff.mjs";
+import {PIN_COOKIE, cleanPin, passwordHash, listStaff, loginOwner, loginPin, ownerAccount, recordVisit, saveOwnerAccount, saveStaff, staffFromCookie, staffStats} from "../../../lib/staff.mjs";
 import {database} from "../../../lib/db.mjs";
 import {env} from "cloudflare:workers";
 import qr from "qrcode-generator";
@@ -194,7 +194,18 @@ export async function POST(req){
  if(req.headers.get("origin")!==new URL(req.url).origin || !req.headers.get("content-type")?.startsWith("application/json"))return json({},403);
  const b=await req.json(), db=database(env), now=Date.now(), fail=(error,status=400)=>json({error},status);
  const program=await resolveProgram(env,b.programId);
+ if(b.action==="ownerSetupProbe"){
+  // Diagnostic only: runs the password hashing path and reports how it went.
+  // It writes nothing and is refused once an owner exists.
+  if(await ownerAccount(env,program.id))return fail("ownerExists",409);
+  const t0=Date.now();
+  try{
+   const h=await passwordHash(String(b.password||"probe-password"),"probe-salt");
+   return json({ok:true,ms:Date.now()-t0,len:h.length});
+  }catch(e){return json({error:"hashFailed",detail:String(e&&e.message||e).slice(0,200)},500);}
+ }
  if(b.action==="ownerSetup"){
+  try{
   // Closed for good once an owner exists, whatever token is presented.
   if(await ownerAccount(env,program.id))return fail("ownerExists",409);
   const expected=String(env.OWNER_SETUP_TOKEN||"");
@@ -207,6 +218,7 @@ export async function POST(req){
   const login=await loginOwner(env,email,String(b.password));
   if(login.error)return fail("details",400);
   return json({ok:true,staffName:login.staff.name,staffRole:"owner",programId:program.id},200,session(PIN_COOKIE,login.token,28800));
+  }catch(e){return json({error:"setupError",detail:String(e&&e.message||e).slice(0,200)},500);}
  }
  if(b.action==="staff"){
   if(!env.STAFF_KEY||b.key!==env.STAFF_KEY)return fail("auth",403);
