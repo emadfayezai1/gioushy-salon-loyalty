@@ -330,7 +330,7 @@ export default function Home(){
      <label>{t("رقم الموبايل","Phone number")}
       <div className="join-phone">
        <select value={cc} onChange={e=>setCc(e.target.value)} aria-label={t("كود الدولة","Country code")}>
-        <option value="+20">🇪🇬 +20</option><option value="+966">+966</option><option value="+971">+971</option><option value="+965">+965</option><option value="+974">+974</option><option value="+973">+973</option><option value="+962">+962</option><option value="+961">+961</option>
+        <option value="+20">+20</option><option value="+966">+966</option><option value="+971">+971</option><option value="+965">+965</option><option value="+974">+974</option><option value="+973">+973</option><option value="+962">+962</option><option value="+961">+961</option>
        </select>
        <input name="phone" type="tel" dir="ltr" required autoComplete="tel" placeholder="01xxxxxxxxx" onChange={e=>{e.target.dataset.cc=cc}}/>
       </div>
