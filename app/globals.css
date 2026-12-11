@@ -239,3 +239,8 @@ main:has(.membership){max-width:720px}
 .invite-row code{display:inline-block;font:600 15px monospace;letter-spacing:.12em;background:#fff;border:1px dashed var(--gold);border-radius:8px;padding:6px 10px}
 .invite-row input{flex:1;min-width:180px;font-size:12.5px;direction:ltr}
 .invite small{color:var(--muted);font-size:12.5px}
+.tier{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:linear-gradient(120deg,#fbf3e3,#f3e7d1);border:1px solid var(--line);border-radius:16px;padding:14px 18px;margin:14px 0}
+.tier-badge{display:grid;gap:2px}
+.tier-badge b{font:700 1.05rem/1.2 Cairo,sans-serif;color:var(--charcoal)}
+.tier-badge small{color:var(--muted);font-size:12.5px}
+.tier-next{color:var(--muted);font-size:12px}
