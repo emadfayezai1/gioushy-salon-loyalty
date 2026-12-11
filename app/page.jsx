@@ -108,7 +108,7 @@ export default function Home(){
    {item.terms&&<p className="coupon-terms">{item.terms}</p>}
   </div>)}
  </section>}
- <div className="wallet"><strong>Apple Wallet</strong>{data.wallet&&m?<a href="/api/wallet">{t("إضافة إلى Apple Wallet","Add to Apple Wallet")}</a>:<span>{data.wallet?t("افتح كارتك للإضافة","Join to add"):t("في انتظار التفعيل","Pending activation")}</span>}</div></>:<>
+ {data.wallet&&<div className="wallet"><strong>Apple Wallet</strong>{m?<a href="/api/wallet">{t("إضافة إلى Apple Wallet","Add to Apple Wallet")}</a>:<span>{t("افتح كارتك للإضافة","Join to add")}</span>}</div>}</>:<>
  {data.staff&&<nav className="shell-nav">
   {[["admin","الاستقبال"],["settings","تعديل الكارت"],["customers","العملاء"],["messages","الرسايل"],["staff","الموظفين"],["account","الحساب"]].map(([key,label])=>
    <button key={key} type="button" className={"shell-tab"+(mode===key?" active":"")} disabled={key!=="admin"&&key!=="settings"&&data.staffRole!=="owner"} onClick={()=>M(key)}>{label}</button>)}
