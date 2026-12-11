@@ -1,6 +1,6 @@
 import {appleUpdatesReady,publishAppleOffer,pushAppleBatch} from "../../../lib/apple-wallet.mjs";
 import {createGoogleClass, googleWalletReady, syncGoogleCard, notifyGoogleOffer, patchGoogleClass, walletDiagnostics, walletRawObjectPatch, walletRawClassPatch} from "../../../lib/google-wallet.mjs";
-import {DEFAULT_PROGRAM_ID, createProgram, listPrograms, platformName, programForStaff, resolveProgram, saveProgram} from "../../../lib/program.mjs";
+import {DEFAULT_PROGRAM_ID, createProgram, listPrograms, platformName, programForStaff, resolveProgram, resolveProgramByTableKey, saveProgram} from "../../../lib/program.mjs";
 import {policyFromProgram, publicPolicy} from "../../../lib/policy.mjs";
 import {addServiceStamp, deleteService, listServices, memberServiceState, saveService, serviceTotal} from "../../../lib/services.mjs";
 import {claimCoupon, deleteCoupon, listCoupons, lookupClaim, memberCoupons, redeemClaim, saveCoupon} from "../../../lib/coupons.mjs";
@@ -120,7 +120,7 @@ async function state(req,program){
   setupOpen:!(await ownerAccount(env,program.id)),
   programName:program.name,
   platform:{name:platformName(env)},
-  build:"tenancy-8"
+  build:"tenancy-9"
  };
  if(isStaff){
   body.program=programForStaff(program);
@@ -148,7 +148,10 @@ async function rewardInviter(env,program,policy,inviterId){
 
 export async function GET(req){
  const url=new URL(req.url);
- const program=await resolveProgram(env,url.searchParams.get("program"));
+ const scanKey=url.searchParams.get("scan");
+ const program=scanKey
+  ? await resolveProgramByTableKey(env,scanKey)
+  : await resolveProgram(env,url.searchParams.get("program"));
  if(!program)return json({error:"notFound"},404);
  const report=url.searchParams.get("export");
  if(report!==null){
