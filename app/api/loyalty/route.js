@@ -2,12 +2,14 @@ import {appleUpdatesReady,publishAppleOffer,pushAppleBatch} from "../../../lib/a
 import {googleWalletReady, syncGoogleCard, notifyGoogleOffer, patchGoogleClass} from "../../../lib/google-wallet.mjs";
 import {DEFAULT_PROGRAM_ID, listPrograms, programForStaff, resolveProgram, saveProgram} from "../../../lib/program.mjs";
 import {policyFromProgram, publicPolicy} from "../../../lib/policy.mjs";
+import {PIN_COOKIE, cleanPin, listStaff, loginPin, recordVisit, saveStaff, staffFromCookie, staffStats} from "../../../lib/staff.mjs";
 import {database} from "../../../lib/db.mjs";
 import {env} from "cloudflare:workers";
 import qr from "qrcode-generator";
 const json=(body,status=200,extra={})=>Response.json(body,{status,headers:{"Cache-Control":"no-store",...extra}});
 export function cookie(req,key){return (req.headers.get("cookie")||"").split(/;\s*/).find(x=>x.startsWith(key+"="))?.slice(key.length+1)||""}
 const session=(key,val,age)=>({"Set-Cookie":key+"="+val+"; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age="+age});
+const pinAttempts=new Map();
 const staff=req=>!!env.STAFF_KEY && cookie(req,"salon_staff")===env.STAFF_KEY;
 export const walletReady=()=>["APPLE_PASS_ID","APPLE_TEAM_ID","APPLE_CERT","APPLE_KEY","APPLE_WWDR"].every(k=>!!env[k]);
 export async function member(req){return database(env).prepare("SELECT id,name,stamps,last FROM members WHERE secret=?").bind(cookie(req,"salon_card")).first()}
@@ -49,13 +51,23 @@ function cleanProgramPatch(input){
  return {patch};
 }
 
+async function actor(req,program){
+ if(staff(req))return {id:"owner",name:"المالك",role:"owner"};
+ return await staffFromCookie(env,program.id,cookie(req,PIN_COOKIE));
+}
+
 async function state(req,program){
  const policy=policyFromProgram(program);
- const isStaff=staff(req);
+ const owner=staff(req);
+ const person=owner?null:await staffFromCookie(env,program.id,cookie(req,PIN_COOKIE));
+ const isStaff=owner||!!person;
  const body={
   ...publicPolicy(policy),
   member:await member(req),
   staff:isStaff,
+  owner,
+  staffName:owner?"المالك":person?.name||"",
+  staffRole:owner?"owner":person?.role||"",
   wallet:walletReady(),
   googleWallet:googleWalletReady(env),
   appleUpdates:appleUpdatesReady(env)
@@ -109,7 +121,40 @@ export async function POST(req){
   if(!env.STAFF_KEY||b.key!==env.STAFF_KEY)return fail("auth",403);
   return json({ok:true},200,session("salon_staff",env.STAFF_KEY,28800));
  }
- if(b.action==="logout")return json({ok:true},200,session("salon_staff","",0));
+ if(b.action==="logout"){
+  const headers=new Headers({"Cache-Control":"no-store"});
+  headers.append("Set-Cookie",session("salon_staff","",0)["Set-Cookie"]);
+  headers.append("Set-Cookie",session(PIN_COOKIE,"",0)["Set-Cookie"]);
+  return new Response(JSON.stringify({ok:true}),{status:200,headers});
+ }
+ if(b.action==="staffPin"){
+  const pin=cleanPin(b.pin);
+  if(!pin)return fail("details");
+  const attemptKey=program.id;
+  const window_=pinAttempts.get(attemptKey);
+  if(window_&&window_.count>=10&&Date.now()-window_.at<300000)return fail("tooMany",429);
+  const result=await loginPin(env,program.id,pin);
+  if(result.error){
+   pinAttempts.set(attemptKey,{count:(window_&&Date.now()-window_.at<300000?window_.count:0)+1,at:Date.now()});
+   return fail(result.error,result.error==="auth"?403:400);
+  }
+  pinAttempts.delete(attemptKey);
+  return json({ok:true,staffName:result.staff.name,staffRole:result.staff.role},200,session(PIN_COOKIE,result.token,28800));
+ }
+ if(b.action==="staffPinLogout")return json({ok:true},200,session(PIN_COOKIE,"",0));
+ if(b.action==="staffList"){
+  if(!staff(req))return fail("auth",403);
+  const rows=await listStaff(env,program.id);
+  const stats=await staffStats(env,program.id);
+  const byId=Object.fromEntries(stats.map(item=>[item.staff_id,item]));
+  return json({staff:rows.map(row=>({...row,visits30:byId[row.id]?.total||0,lastVisit:byId[row.id]?.last||0}))});
+ }
+ if(b.action==="staffSave"){
+  if(!staff(req))return fail("auth",403);
+  const result=await saveStaff(env,program.id,b.staff&&typeof b.staff==="object"?b.staff:b);
+  if(result.error)return fail(result.error);
+  return json({staff:result.staff,list:await listStaff(env,program.id)});
+ }
  if(b.action==="register"){
   const name=String(b.name||"").trim(), phone=String(b.phone||"").replace(/[\s()-]/g,"").replace(/^\+20/,"0").replace(/^0020/,"0");
   if(program.tableKey && b.scan!==program.tableKey)return fail("scan",403);
@@ -190,6 +235,7 @@ export async function POST(req){
   const record=credited??await db.prepare("SELECT id,name,stamps,last FROM members WHERE id=?").bind(id).first();
   if(!record)return fail("missing",404);
   const walletSynced=credited?await syncGoogleCard(env,record,policy,program):true;
+  if(credited)await recordVisit(env,program.id,record.id,(await actor(req,program))?.id,"visit");
   return json({record,goal:policy.goal,discount:policy.discount,cooldownMs:policy.cooldownMs,unlocked:record.stamps>=policy.goal,walletSynced,notice:credited?"credited":record.last>now-policy.cooldownMs?"cooldown":"ready"});
  }
  if(b.action==="lookup"){
@@ -208,6 +254,7 @@ export async function POST(req){
   if(!insert.meta.changes)return fail("ineligible",409);
   const record=await db.prepare("SELECT id,name,stamps,last FROM members WHERE id=?").bind(id).first();
   const walletSynced=await syncGoogleCard(env,record,policy,program);
+  await recordVisit(env,program.id,id,(await actor(req,program))?.id,"redeem");
   return json({notice:"redeemed",record,walletSynced});
  }
  return fail("details");
