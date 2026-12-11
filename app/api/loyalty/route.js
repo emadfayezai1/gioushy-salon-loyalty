@@ -1,5 +1,5 @@
 import {appleUpdatesReady,publishAppleOffer,pushAppleBatch} from "../../../lib/apple-wallet.mjs";
-import {googleWalletReady, syncGoogleCard, notifyGoogleOffer, patchGoogleClass, walletDiagnostics} from "../../../lib/google-wallet.mjs";
+import {googleWalletReady, syncGoogleCard, notifyGoogleOffer, patchGoogleClass, walletDiagnostics, walletRawObjectPatch, walletRawClassPatch} from "../../../lib/google-wallet.mjs";
 import {DEFAULT_PROGRAM_ID, listPrograms, programForStaff, resolveProgram, saveProgram} from "../../../lib/program.mjs";
 import {policyFromProgram, publicPolicy} from "../../../lib/policy.mjs";
 import {addServiceStamp, deleteService, listServices, memberServiceState, saveService, serviceTotal} from "../../../lib/services.mjs";
@@ -201,7 +201,10 @@ export async function POST(req){
   if(b.sync){const row=await database(env).prepare("SELECT id,name,stamps,last FROM members WHERE id=? AND program_id=?").bind(memberId,program.id).first();
    if(row)await syncGoogleCard(env,row,policyFromProgram(program),program);}
   if(b.classPatch)await patchGoogleClass(env,program);
-  return json(await walletDiagnostics(env,program,memberId));
+  const out={};
+  if(b.tryObject)out.objectWrite=await walletRawObjectPatch(env,program,memberId,b.tryObject);
+  if(b.tryClass)out.classWrite=await walletRawClassPatch(env,program,b.tryClass);
+  return json({...out,...await walletDiagnostics(env,program,memberId)});
  }
  if(b.action==="ownerSetupProbe"){
   // Diagnostic only: runs the password hashing path and reports how it went.
