@@ -613,3 +613,7 @@ main:has(.hero) .band{padding:28px 26px;margin:26px 0}
  main:has(.hero) .join-band{grid-template-columns:1fr;gap:20px;padding:22px 18px}
  .join-copy h2{font-size:22px}
 }
+/* Nav wordmark must not touch the viewport edge. */
+.site-nav{padding:12px 10px}
+.nav-brand{line-height:1.1;text-align:end}
+.nav-brand small{letter-spacing:.26em;padding-inline-end:2px}
