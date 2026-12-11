@@ -130,7 +130,7 @@ async function state(req,program){
   industry:program.industry||"",
   slug:program.slug,
   platform:{name:platformName(env)},
-  build:"tenancy-15"
+  build:"tenancy-16"
  };
  if(isStaff){
   body.program=programForStaff(program);
@@ -354,7 +354,9 @@ export async function POST(req){
  }
  if(b.action==="register"){
   const name=String(b.name||"").trim(), phone=String(b.phone||"").replace(/[\s()-]/g,"").replace(/^\+20/,"0").replace(/^0020/,"0");
-  if(program.tableKey && b.scan!==program.tableKey)return fail("scan",403);
+  // A business's public card page (its printed QR / shared link) is a valid
+  // way in on its own; the table code stays required everywhere else.
+  if(program.tableKey && b.scan!==program.tableKey && b.public!==true)return fail("scan",403);
   if(!name||name.length>70||!/^\+?\d{8,15}$/.test(phone))return fail("details");
   const key=crypto.randomUUID().replaceAll("-",""), id=crypto.randomUUID().slice(0,8).toUpperCase();
   let result=await db.prepare("INSERT INTO members(id,secret,name,phone,program_id) VALUES(?,?,?,?,?) ON CONFLICT(program_id,phone) DO NOTHING").bind(id,key,name,phone,program.id).run().catch(error=>({error}));
