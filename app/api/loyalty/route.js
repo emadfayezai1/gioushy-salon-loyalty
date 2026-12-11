@@ -286,7 +286,16 @@ export async function POST(req){
   if(result.error)return fail(result.error,result.error==="missing"?404:409);
   return json({code:result.code,expires:result.expires,coupons:await memberCoupons(env,program.id,holder.id)});
  }
- if(!(await manager(req,program)))return fail("auth",403);
+ // Stamping and redeeming are desk actions: they need a desk session, either the
+ // shared reception password or a staff PIN, and it has to be this program's.
+ // Desk actions skip the owner gate below; everything else still needs an owner.
+ const deskActions=["staffVisit","lookup","redeem","serviceVisit","serviceRedeem","couponLookup","couponRedeem"];
+ const isDeskAction=deskActions.includes(b.action);
+ if(isDeskAction){
+  const deskStaff=staff(req)||await staffFromCookie(env,program.id,cookie(req,PIN_COOKIE));
+  if(!deskStaff)return fail("session",403);
+ }
+ if(!isDeskAction&&!(await manager(req,program)))return fail("forbidden",403);
  if(b.action==="tiers")return json({tiers:await listTiers(env,program.id)});
  if(b.action==="tierSave"){
   const input=b.tier&&typeof b.tier==="object"?b.tier:b;
@@ -385,12 +394,6 @@ export async function POST(req){
   return json({ok:true,walletSynced});
  }
  const id=String(b.id||"").trim().toUpperCase();
- // Stamping and redeeming are desk actions: they need a desk session, either the
- // shared reception password or a staff PIN, and it has to be this program's.
- if(["staffVisit","lookup","redeem","serviceVisit","serviceRedeem","couponLookup","couponRedeem"].includes(b.action)){
-  const deskStaff=staff(req)||await staffFromCookie(env,program.id,cookie(req,PIN_COOKIE));
-  if(!deskStaff)return fail("auth",403);
- }
  if(b.action==="staffVisit"){
   const policy=policyFromProgram(program);
   // In points mode a visit earns the program's points, not one stamp.
