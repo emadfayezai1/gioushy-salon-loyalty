@@ -321,6 +321,9 @@ export default function Home(){
    document.title=slug?(shop||"EF Stamp")+" | كارت الولاء":app?("لوحة التحكم | "+(data.platform?.name||"EF Stamp")):(data.platform?.name||"EF Stamp")+" | كروت ولاء للمحلات";
   }catch(e){}
  },[data.programName,data.shopName,data.platform]);
+ // Nothing is known yet: show a neutral boot screen rather than the legacy
+ // markup, which would flash the old Gioshy landing before hydration.
+ if(!loaded)return <main className="boot"><span className="boot-mark">EF</span><p>{t("لحظة…","One moment…")}</p></main>;
  const onPlatformRoot=!tenant()&&!scanProgram&&!visitKey();
  if(loaded&&onPlatformRoot&&!data.staff&&!data.member&&mode!=="admin")return <><header className="landing-head"><span className="landing-brand"><span className="landing-brand-mark">EF</span>{data.platform?.name||"EF Stamp"}</span><button className="lang" onClick={()=>{E(!en);localStorage.setItem("lang",en?"ar":"en")}}>{en?"العربية":"English"}</button></header><Landing t={t} en={en} platform={data.platform?.name||"EF Stamp"} onDone={()=>refresh().catch(()=>{})}/></>;
  // The customer page for a business (never the platform root): a focused join
