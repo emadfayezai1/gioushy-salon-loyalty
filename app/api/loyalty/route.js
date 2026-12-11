@@ -320,7 +320,7 @@ export async function POST(req){
   if(!businessName||!email||!cleanPassword(password))return fail("details");
   const takenEmail=await db.prepare("SELECT id FROM accounts WHERE email=?").bind(email).first().catch(()=>null);
   if(takenEmail)return fail("emailTaken",409);
-  const created=await createProgram(env,{name:businessName,shopName:b.shopName||businessName,slug:b.slug||businessName});
+  const created=await createProgram(env,{name:businessName,shopName:b.shopName||businessName,whatsapp:b.phone||"",slug:b.slug||businessName});
   if(created.error)return fail(created.error,created.error==="slugTaken"?409:400);
   // The owner login is the same credential the desk already understands, so a
   // new business can sign in and work on day one with no second auth path.
@@ -632,4 +632,4 @@ export async function POST(req){
   return json({notice:"redeemed",record,walletSynced});
  }
  return fail("details");
-   }
+}
