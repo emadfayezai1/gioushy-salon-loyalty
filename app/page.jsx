@@ -200,7 +200,7 @@ function AppHome({t,en,data,onGo,save,busy}){
     <p>{t("اطبعه وحطه على الترابيزة أو الكاشير. العميل بيمسحه بكاميرا تليفونه ويسجل اسمه ورقمه، والكارت بيتعمل على طول ويضيفه على محفظته.","Print it and put it on the table or the counter. A customer scans it, registers a name and a phone, and the card is created and added to their wallet.")}</p>
     <p className="app-qr-link" dir="ltr">{(typeof location!=="undefined"?location.origin:"")+"/c/"+(data.slug||"")}</p>
    </div>
-   {data.tableQr?<div className="app-qr-img"><img src="/api/loyalty?qr" alt={t("كود المحل","Shop code")}/><button className="ghost" type="button" onClick={()=>{if(typeof window!=="undefined")window.print()}}>{t("طباعة","Print")}</button></div>:<p>{t("الكود بيظهر بعد ما تحفظ بيانات الشركة.","The code appears once your company details are saved.")}</p>}
+   {data.tableQr?<div className="app-qr-img"><img src={"/api/loyalty?qr&program="+encodeURIComponent(data.programId||"")} alt={t("كود المحل","Shop code")}/><button className="ghost" type="button" onClick={()=>{if(typeof window!=="undefined")window.print()}}>{t("طباعة","Print")}</button></div>:<p>{t("الكود بيظهر بعد ما تحفظ بيانات الشركة.","The code appears once your company details are saved.")}</p>}
   </section>
  </div>;
 }
