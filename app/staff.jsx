@@ -71,7 +71,7 @@ export default function Staff({program,onBack}){
    {busy&&rows.length===0&&<p className="editor-note">جاري التحميل…</p>}
    {!busy&&rows.length===0&&<p className="empty">مفيش موظفين لسه. ضيف أول واحد بالرقم السري بتاعه.</p>}
    {rows.map(row=>
-    <div className="customer-row" key={row.id}>
+    <div className="customer-row staff-row" key={row.id}>
      <div className="customer-id">
       <b>{row.name}{row.role==="owner"?" · مالك":""}</b>
       <small dir="ltr">{row.id}</small>
