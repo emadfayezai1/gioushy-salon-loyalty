@@ -99,12 +99,12 @@ export async function GET(req){
  if(report!==null){
   if(!(await manager(req,program)))return json({},403);
   const reports={
-   members:["SELECT id,name,phone,stamps,CASE WHEN last>0 THEN datetime(last/1000,'unixepoch') ELSE '' END AS last_visit_utc FROM members ORDER BY name,id",["كود العضوية","الاسم","رقم الهاتف","رصيد الأختام","آخر زيارة UTC"]],
-   rewards:["SELECT member,service,discount,datetime(time/1000,'unixepoch') FROM rewards ORDER BY time DESC,id",["كود العضوية","الخدمة","نسبة الخصم","تاريخ الاستخدام UTC"]]
+   members:["SELECT id,name,phone,stamps,CASE WHEN last>0 THEN datetime(last/1000,'unixepoch') ELSE '' END AS last_visit_utc FROM members WHERE program_id=? ORDER BY name,id",["كود العضوية","الاسم","رقم الهاتف","رصيد الأختام","آخر زيارة UTC"]],
+   rewards:["SELECT r.member,r.service,r.discount,datetime(r.time/1000,'unixepoch') FROM rewards r JOIN members m ON m.id=r.member WHERE m.program_id=? ORDER BY r.time DESC,r.id",["كود العضوية","الخدمة","نسبة الخصم","تاريخ الاستخدام UTC"]]
   };
   if(!Object.hasOwn(reports,report))return json({},400);
   const [sql,head]=reports[report];
-  const rows=await database(env).prepare(sql).raw();
+  const rows=await database(env).prepare(sql).bind(program.id).raw();
   const cell=value=>{
    let text=String(value??"");
    if(/^\s*[=+@-]|^[\t\r\n]/.test(text))text="'"+text;
@@ -260,30 +260,36 @@ export async function POST(req){
   return json({ok:true,walletSynced});
  }
  const id=String(b.id||"").trim().toUpperCase();
+ // Stamping and redeeming are desk actions: they need a desk session, either the
+ // shared reception password or a staff PIN, and it has to be this program's.
+ if(["staffVisit","lookup","redeem"].includes(b.action)){
+  const deskStaff=staff(req)||await staffFromCookie(env,program.id,cookie(req,PIN_COOKIE));
+  if(!deskStaff)return fail("auth",403);
+ }
  if(b.action==="staffVisit"){
   const policy=policyFromProgram(program);
-  const credited=await db.prepare("UPDATE members SET stamps=stamps+1,last=? WHERE id=? AND last<=? AND stamps<? RETURNING id,name,stamps,last").bind(now,id,now-policy.cooldownMs,policy.goal).first();
-  const record=credited??await db.prepare("SELECT id,name,stamps,last FROM members WHERE id=?").bind(id).first();
+  const credited=await db.prepare("UPDATE members SET stamps=stamps+1,last=? WHERE id=? AND program_id=? AND last<=? AND stamps<? RETURNING id,name,stamps,last").bind(now,id,program.id,now-policy.cooldownMs,policy.goal).first();
+  const record=credited??await db.prepare("SELECT id,name,stamps,last FROM members WHERE id=? AND program_id=?").bind(id,program.id).first();
   if(!record)return fail("missing",404);
   const walletSynced=credited?await syncGoogleCard(env,record,policy,program):true;
   if(credited)await recordVisit(env,program.id,record.id,(await actor(req,program))?.id,"visit");
   return json({record,goal:policy.goal,discount:policy.discount,cooldownMs:policy.cooldownMs,unlocked:record.stamps>=policy.goal,walletSynced,notice:credited?"credited":record.last>now-policy.cooldownMs?"cooldown":"ready"});
  }
  if(b.action==="lookup"){
-  const record=await db.prepare("SELECT id,name,stamps,last FROM members WHERE id=?").bind(id).first();
+  const record=await db.prepare("SELECT id,name,stamps,last FROM members WHERE id=? AND program_id=?").bind(id,program.id).first();
   return record?json({record}):fail("missing",404);
  }
  if(b.action==="redeem"){
   if(!["hair","pedi"].includes(b.service)||!Number.isSafeInteger(b.last))return fail("details");
   const policy=policyFromProgram(program);
-  const eligible=" FROM members WHERE id=? AND last=? AND last<=? AND stamps>=?";
+  const eligible=" FROM members WHERE id=? AND program_id=? AND last=? AND last<=? AND stamps>=?";
   const receipt=crypto.randomUUID();
   const [insert]=await db.batch([
-   db.prepare("INSERT INTO rewards(id,member,service,time,discount) SELECT ?,id,?,?,?"+eligible).bind(receipt,b.service,now,policy.discount,id,b.last,now-policy.cooldownMs,policy.goal),
+   db.prepare("INSERT INTO rewards(id,member,service,time,discount) SELECT ?,id,?,?,?"+eligible).bind(receipt,b.service,now,policy.discount,id,program.id,b.last,now-policy.cooldownMs,policy.goal),
    db.prepare("UPDATE members SET stamps=0,last=? WHERE id=? AND EXISTS(SELECT 1 FROM rewards WHERE id=?)").bind(now,id,receipt)
   ]);
   if(!insert.meta.changes)return fail("ineligible",409);
-  const record=await db.prepare("SELECT id,name,stamps,last FROM members WHERE id=?").bind(id).first();
+  const record=await db.prepare("SELECT id,name,stamps,last FROM members WHERE id=? AND program_id=?").bind(id,program.id).first();
   const walletSynced=await syncGoogleCard(env,record,policy,program);
   await recordVisit(env,program.id,id,(await actor(req,program))?.id,"redeem");
   return json({notice:"redeemed",record,walletSynced});
