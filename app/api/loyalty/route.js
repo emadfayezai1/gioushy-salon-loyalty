@@ -2,6 +2,7 @@ import {appleUpdatesReady,publishAppleOffer,pushAppleBatch} from "../../../lib/a
 import {googleWalletReady, syncGoogleCard, notifyGoogleOffer, patchGoogleClass} from "../../../lib/google-wallet.mjs";
 import {DEFAULT_PROGRAM_ID, listPrograms, programForStaff, resolveProgram, saveProgram} from "../../../lib/program.mjs";
 import {policyFromProgram, publicPolicy} from "../../../lib/policy.mjs";
+import {database} from "../../../lib/db.mjs";
 import {env} from "cloudflare:workers";
 import qr from "qrcode-generator";
 const json=(body,status=200,extra={})=>Response.json(body,{status,headers:{"Cache-Control":"no-store",...extra}});
@@ -9,7 +10,7 @@ export function cookie(req,key){return (req.headers.get("cookie")||"").split(/;\
 const session=(key,val,age)=>({"Set-Cookie":key+"="+val+"; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age="+age});
 const staff=req=>!!env.STAFF_KEY && cookie(req,"salon_staff")===env.STAFF_KEY;
 export const walletReady=()=>["APPLE_PASS_ID","APPLE_TEAM_ID","APPLE_CERT","APPLE_KEY","APPLE_WWDR"].every(k=>!!env[k]);
-export async function member(req){return env.DB.prepare("SELECT id,name,stamps,last FROM members WHERE secret=?").bind(cookie(req,"salon_card")).first()}
+export async function member(req){return database(env).prepare("SELECT id,name,stamps,last FROM members WHERE secret=?").bind(cookie(req,"salon_card")).first()}
 export function currentPolicy(program){return policyFromProgram(program)}
 
 const TEXT_LIMITS={shopName:60,name:40,rewardText:80,offerText:200,scanCaption:24,stampsLabel:24,pointsLabel:24,rewardLabel:24,stampFilled:4,stampEmpty:4};
@@ -78,7 +79,7 @@ export async function GET(req){
   };
   if(!Object.hasOwn(reports,report))return json({},400);
   const [sql,head]=reports[report];
-  const rows=await env.DB.prepare(sql).raw();
+  const rows=await database(env).prepare(sql).raw();
   const cell=value=>{
    let text=String(value??"");
    if(/^\s*[=+@-]|^[\t\r\n]/.test(text))text="'"+text;
@@ -102,7 +103,7 @@ export async function GET(req){
 }
 export async function POST(req){
  if(req.headers.get("origin")!==new URL(req.url).origin || !req.headers.get("content-type")?.startsWith("application/json"))return json({},403);
- const b=await req.json(), db=env.DB, now=Date.now(), fail=(error,status=400)=>json({error},status);
+ const b=await req.json(), db=database(env), now=Date.now(), fail=(error,status=400)=>json({error},status);
  const program=await resolveProgram(env,b.programId);
  if(b.action==="staff"){
   if(!env.STAFF_KEY||b.key!==env.STAFF_KEY)return fail("auth",403);
