@@ -1,6 +1,6 @@
 import {appleUpdatesReady,publishAppleOffer,pushAppleBatch} from "../../../lib/apple-wallet.mjs";
 import {googleWalletReady, syncGoogleCard, notifyGoogleOffer, patchGoogleClass, walletDiagnostics, walletRawObjectPatch, walletRawClassPatch} from "../../../lib/google-wallet.mjs";
-import {DEFAULT_PROGRAM_ID, listPrograms, programForStaff, resolveProgram, saveProgram} from "../../../lib/program.mjs";
+import {DEFAULT_PROGRAM_ID, listPrograms, platformName, programForStaff, resolveProgram, saveProgram} from "../../../lib/program.mjs";
 import {policyFromProgram, publicPolicy} from "../../../lib/policy.mjs";
 import {addServiceStamp, deleteService, listServices, memberServiceState, saveService, serviceTotal} from "../../../lib/services.mjs";
 import {claimCoupon, deleteCoupon, listCoupons, lookupClaim, memberCoupons, redeemClaim, saveCoupon} from "../../../lib/coupons.mjs";
@@ -112,6 +112,7 @@ async function state(req,program){
   googleWallet:googleWalletReady(env),
   appleUpdates:appleUpdatesReady(env),
   setupOpen:!(await ownerAccount(env,program.id)),
+  platform:{name:platformName(env)},
   build:"wallet-layout-2"
  };
  if(isStaff){
@@ -293,7 +294,7 @@ export async function POST(req){
   if(program.tableKey && b.scan!==program.tableKey)return fail("scan",403);
   if(!name||name.length>70||!/^\+?\d{8,15}$/.test(phone))return fail("details");
   const key=crypto.randomUUID().replaceAll("-",""), id=crypto.randomUUID().slice(0,8).toUpperCase();
-  const result=await db.prepare("INSERT INTO members(id,secret,name,phone,program_id) VALUES(?,?,?,?,?) ON CONFLICT(phone) DO NOTHING").bind(id,key,name,phone,program.id).run();
+  const result=await db.prepare("INSERT INTO members(id,secret,name,phone,program_id) VALUES(?,?,?,?,?) ON CONFLICT(program_id,phone) DO NOTHING").bind(id,key,name,phone,program.id).run();
   if(!result.meta.changes)return fail("exists",409);
   const ref=String(b.ref||"").trim().toUpperCase();
   let referral=null;
