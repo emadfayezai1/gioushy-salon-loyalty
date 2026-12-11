@@ -1,5 +1,5 @@
 import {appleUpdatesReady,publishAppleOffer,pushAppleBatch} from "../../../lib/apple-wallet.mjs";
-import {googleWalletReady, syncGoogleCard, notifyGoogleOffer, patchGoogleClass, walletDiagnostics} from "../../../lib/google-wallet.mjs";
+import {googleWalletReady, syncGoogleCard, notifyGoogleOffer, patchGoogleClass, walletDiagnostics, walletProbe} from "../../../lib/google-wallet.mjs";
 import {DEFAULT_PROGRAM_ID, listPrograms, programForStaff, resolveProgram, saveProgram} from "../../../lib/program.mjs";
 import {policyFromProgram, publicPolicy} from "../../../lib/policy.mjs";
 import {addServiceStamp, deleteService, listServices, memberServiceState, saveService, serviceTotal} from "../../../lib/services.mjs";
@@ -202,7 +202,9 @@ export async function POST(req){
    const row=await database(env).prepare("SELECT id,name,stamps,last FROM members WHERE id=? AND program_id=?").bind(memberId,program.id).first();
    if(row)synced=await syncGoogleCard(env,row,policyFromProgram(program),program);
   }
-  return json({synced,...await walletDiagnostics(env,program,memberId)});
+  let probe=null;
+  if(b.probe&&typeof b.probe==="object")probe=await walletProbe(env,program,memberId,b.probe);
+  return json({synced,probe,...await walletDiagnostics(env,program,memberId)});
  }
  if(b.action==="ownerSetupProbe"){
   // Diagnostic only: runs the password hashing path and reports how it went.
