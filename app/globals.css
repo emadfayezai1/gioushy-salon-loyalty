@@ -528,3 +528,5 @@ main:has(.hero) .hero-copy h1{font-size:clamp(32px,4.2vw,58px);font-weight:900;l
 html,body{max-width:100%;overflow-x:hidden}
 main:has(.hero),main:has(.hero) *{min-width:0}
 main:has(.hero) .hero-copy h1{overflow-wrap:anywhere}
+/* The hero already carries the Wallet button; the old full-width bar below it is a duplicate. */
+main:has(.hero) .hero-wallet{display:none}
