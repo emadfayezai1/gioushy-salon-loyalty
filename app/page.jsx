@@ -207,7 +207,7 @@ function AppHome({t,en,data,onGo,save,busy}){
 }
 
 export default function Home(){
- const [cc,setCc]=useState("+20"),[setupTok,setSetupTok]=useState(""),[setupOn,setSetupOn]=useState(false),[setupDetail,setSetupDetail]=useState(""),[pw,setPw]=useState(""),[en,E]=useState(false),[data,D]=useState(empty),[mode,M]=useState("card"),[notice,N]=useState(""),[busy,B]=useState(false),[recovery,R]=useState(""),[record,Q]=useState(null),[loaded,L]=useState(false);
+ const [editOpen,setEditOpen]=useState(false),[editName,setEditName]=useState(""),[editPhone,setEditPhone]=useState(""),[cc,setCc]=useState("+20"),[setupTok,setSetupTok]=useState(""),[setupOn,setSetupOn]=useState(false),[setupDetail,setSetupDetail]=useState(""),[pw,setPw]=useState(""),[en,E]=useState(false),[data,D]=useState(empty),[mode,M]=useState("card"),[notice,N]=useState(""),[busy,B]=useState(false),[recovery,R]=useState(""),[record,Q]=useState(null),[loaded,L]=useState(false);
  const [offerPreview,setOfferPreview]=useState(""),[offerResult,setOfferResult]=useState(null);
  const [scanner,S]=useState(""),[code,C]=useState(""),[walletWarning,W]=useState(false),[svcState,SV]=useState([]),[claim,setClaim]=useState(null),[origin,setOrigin]=useState(""),[gone,GONE]=useState(false),[scanProgram,setScanProgram]=useState(""),[staffOpen,setStaffOpen]=useState(false);
  const t=(a,b)=>en?b:a,m=data.member,goal=data.goal,count=m?.stamps||0;
@@ -372,6 +372,13 @@ export default function Home(){
     {data.wallet&&<a className="wallet-btn ghost" href="/api/wallet">{t("إضافة إلى Apple Wallet","Add to Apple Wallet")}</a>}
    </div>
    <p className="join-terms">{t("أضف الكارت على محفظة موبايلك، ووريه للاستقبال عشان تسجّل زيارتك.","Add the card to your phone wallet, then show it at the counter to record your visit.")}</p>
+   {!editOpen?<button className="link" type="button" onClick={()=>{setEditName(data.member.name||"");setEditPhone("");setEditOpen(true)}}>{t("تعديل البيانات أو رقم الموبايل","Edit details or phone number")}</button>
+   :<form className="join-page-form" onSubmit={form(async fields=>{await post({action:"memberUpdate",name:fields.name,phone:fields.phone});setEditOpen(false);await refresh()})}>
+     {input(t("الاسم الكامل","Full name"),"name",{maxLength:70,defaultValue:data.member.name||""})}
+     {input(t("رقم الموبايل","Phone number"),"phone",{type:"tel",dir:"ltr",placeholder:t("رقم جديد لو غيّرته","New number if it changed")})}
+     <button className="primary" type="submit" disabled={busy}>{t("احفظ","Save")}</button>
+     <button className="link" type="button" onClick={()=>setEditOpen(false)}>{t("إلغاء","Cancel")}</button>
+    </form>}
   </main>;
  }
  if(gone)return <><main><section className="band gone-page"><span className="eyebrow">{t("مش موجودة","Not found")}</span><h1>{t("الصفحة دي مش موجودة","This page does not exist")}</h1><p>{t("الرابط ده مش تابع لأي محل على المنصة. اتأكد من اللينك، أو ابدأ من صفحة المنصة.","This link does not belong to a business on the platform. Check the link, or start from the platform page.")}</p><a className="primary" href="/">{t("صفحة المنصة","Platform page")}</a></section></main></>;
