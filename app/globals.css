@@ -847,3 +847,12 @@ main:has(.editor) .customer-row{border-radius:16px;box-shadow:var(--shadow-1)}
 .boot{min-height:100vh;display:grid;place-content:center;justify-items:center;gap:10px;background:#f6f3ed}
 .boot-mark{width:56px;height:56px;border-radius:16px;background:var(--orange);color:#fff;display:grid;place-items:center;font-weight:900;font-size:20px}
 .boot p{margin:0;color:var(--muted);font-size:13px}
+@media(max-width:760px){
+ .landing-copy p{display:none}
+ .landing-actions{display:none}
+ .landing-hero{padding-top:6px;padding-bottom:0}
+ .landing-copy{gap:4px}
+ .landing-form{padding-top:4px}
+ .landing-form h2{font-size:clamp(1.15rem,5.4vw,1.5rem)}
+ .landing-form-copy p{display:none}
+}
