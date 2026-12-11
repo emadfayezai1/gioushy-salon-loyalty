@@ -1,5 +1,5 @@
 import "./globals.css";
-export const metadata={title:"Gioushy Beauty Salon | كارت الولاء",description:"Your Gioushy Salon visits and rewards",icons:{icon:"/icon.png"}};
+export const metadata={title:"EF Stamp | كروت ولاء للمحلات",description:"كروت ولاء رقمية لمحلك على محفظة موبايل عميلك. اعمل حسابك، صمّم الكارت، وابدأ تجمع عملاءك.",openGraph:{title:"EF Stamp | كروت ولاء للمحلات",description:"كروت ولاء رقمية لمحلك على محفظة موبايل عميلك."},twitter:{title:"EF Stamp | كروت ولاء للمحلات"},icons:{icon:"/icon.png"}};
 export default function Layout({children}:{children:React.ReactNode}){return <html lang="ar" dir="rtl"><head>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin=""/>
