@@ -4,6 +4,7 @@ import {DEFAULT_PROGRAM_ID, listPrograms, programForStaff, resolveProgram, saveP
 import {policyFromProgram, publicPolicy} from "../../../lib/policy.mjs";
 import {addServiceStamp, deleteService, listServices, memberServiceState, saveService, serviceTotal} from "../../../lib/services.mjs";
 import {claimCoupon, deleteCoupon, listCoupons, lookupClaim, memberCoupons, redeemClaim, saveCoupon} from "../../../lib/coupons.mjs";
+import {findInviter, invitedCount, linkReferral, memberInviteCode, referralMap} from "../../../lib/referrals.mjs";
 import {PIN_COOKIE, cleanPin, listStaff, loginOwner, loginPin, ownerAccount, recordVisit, saveOwnerAccount, saveStaff, staffFromCookie, staffStats} from "../../../lib/staff.mjs";
 import {database} from "../../../lib/db.mjs";
 import {env} from "cloudflare:workers";
@@ -44,12 +45,21 @@ function cleanProgramPatch(input){
   if(!/^#[0-9a-fA-F]{6}$/.test(value))return {error:"details"};
   patch[field]=value.toUpperCase();
  }
+ if("referralReward" in input){
+  const value=String(input.referralReward??"").trim();
+  if(!["none","stamp","points","coupon"].includes(value))return {error:"details"};
+  patch.referralReward=value;
+ }
+ if("referralCoupon" in input){
+  const value=String(input.referralCoupon??"").trim().toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,12);
+  patch.referralCoupon=value;
+ }
  if("mode" in input){
   const value=String(input.mode??"").trim();
   if(!["stamps","points","discount"].includes(value))return {error:"details"};
   patch.mode=value;
  }
- for(const [field,min,max] of [["goal",1,20],["discount",1,100],["cooldownHours",1,720],["validityDays",0,3650],["pointsPerVisit",1,100]]){
+ for(const [field,min,max] of [["goal",1,20],["discount",1,100],["cooldownHours",1,720],["validityDays",0,3650],["pointsPerVisit",1,100],["referralValue",1,20]]){
   if(!(field in input))continue;
   const value=Number(input[field]);
   if(!Number.isInteger(value)||value<min||value>max)return {error:"details"};
@@ -86,6 +96,7 @@ async function state(req,program){
   member:card,
   services:card?await memberServiceState(env,program.id,card.id):[],
   coupons:card?await memberCoupons(env,program.id,card.id):[],
+  invite:card?{code:(await memberInviteCode(env,program.id,card.id)).code||"",invited:await invitedCount(env,program.id,card.id)}:null,
   staff:isStaff,
   tableQr:!!program.tableKey,
   owner,
@@ -103,6 +114,19 @@ async function state(req,program){
   if(owner)body.programs=(await listPrograms(env)).map(programForStaff);
  }
  return body;
+}
+
+// What the inviter gets when a friend joins with their code.
+async function rewardInviter(env,program,policy,inviterId){
+ if(policy.referralReward==="none")return null;
+ if(policy.referralReward==="coupon"){
+  if(!policy.referralCoupon)return null;
+  const result=await claimCoupon(env,program.id,inviterId,policy.referralCoupon);
+  return result.error?null:{kind:"coupon"};
+ }
+ const step=Math.max(1,policy.referralValue);
+ await database(env).prepare("UPDATE members SET stamps=MIN(stamps+?,?) WHERE id=? AND program_id=?").bind(step,policy.goal,inviterId,program.id).run();
+ return {kind:policy.referralReward};
 }
 
 export async function GET(req){
@@ -206,7 +230,16 @@ export async function POST(req){
   const key=crypto.randomUUID().replaceAll("-",""), id=crypto.randomUUID().slice(0,8).toUpperCase();
   const result=await db.prepare("INSERT INTO members(id,secret,name,phone,program_id) VALUES(?,?,?,?,?) ON CONFLICT(phone) DO NOTHING").bind(id,key,name,phone,program.id).run();
   if(!result.meta.changes)return fail("exists",409);
-  return json({recovery:key},200,session("salon_card",key,31536000));
+  const ref=String(b.ref||"").trim().toUpperCase();
+  let referral=null;
+  if(ref){
+   const inviter=await findInviter(env,program.id,ref);
+   if(inviter){
+    const link=await linkReferral(env,program.id,id,inviter.id);
+    if(link.linked)referral=await rewardInviter(env,program,policyFromProgram(program),inviter.id);
+   }
+  }
+  return json({recovery:key,referral:referral?{invited:true,reward:referral.kind}:null},200,session("salon_card",key,31536000));
  }
  if(b.action==="restore"){
   const found=await db.prepare("SELECT id FROM members WHERE secret=?").bind(String(b.key||"").trim()).first();
@@ -216,6 +249,13 @@ export async function POST(req){
  if(b.action==="recovery"){
   if(!await member(req))return fail("auth",403);
   return json({recovery:cookie(req,"salon_card")});
+ }
+ if(b.action==="invite"){
+  const holder=await member(req);
+  if(!holder)return fail("auth",403);
+  const result=await memberInviteCode(env,program.id,holder.id);
+  if(result.error)return fail(result.error,result.error==="missing"?404:400);
+  return json({code:result.code,invited:await invitedCount(env,program.id,holder.id)});
  }
  if(b.action==="couponClaim"){
   const holder=await member(req);
@@ -282,7 +322,9 @@ export async function POST(req){
   }
   sql+=" ORDER BY last DESC,name,id LIMIT 200";
   const {results}=await db.prepare(sql).bind(...binds).all();
-  return json({customers:results||[],counts:counts||{},goal:policy.goal,shopName:program.shopName,segment});
+  const {byId,nameById}=await referralMap(env,program.id);
+  const customers=(results||[]).map(row=>({...row,invited:byId[row.id]?.invited||0,inviterName:nameById[byId[row.id]?.invitedBy]||"",inviterId:byId[row.id]?.invitedBy||""}));
+  return json({customers,counts:counts||{},goal:policy.goal,shopName:program.shopName,segment});
  }
  if(b.action==="programSave"){
   const input=b.patch&&typeof b.patch==="object"?b.patch:b;
