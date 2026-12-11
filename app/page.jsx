@@ -70,13 +70,6 @@ function Landing({t,en,platform,onDone}){
    </div>
   </section>
 
-  <section className="landing-steps">
-   {[[t("١","1"),t("اعمل حساب","Create an account"),t("اسم المحل وإيميل وكلمة سر. الكارت بيتعمل على طول.","Your shop name, an email and a password. The card exists immediately.")],
-     [t("٢","2"),t("صمّم الكارت","Design the card"),t("الاسم واللوجو والألوان وعدد الأختام والمكافأة. كله من لوحة واحدة.","Name, logo, colours, stamp count and reward, all from one dashboard.")],
-     [t("٣","3"),t("خلّي عملاءك يجمعوا","Let customers collect"),t("كل عميل بيعمل كارت لوحده من لينك محلك، والأختام بتتسجل عند الاستقبال.","Each customer makes their own card from your link, and stamps are recorded at the desk.")]].map(([num,title,body])=>
-    <article className="landing-step" key={title}><i>{num}</i><h3>{title}</h3><p>{body}</p></article>)}
-  </section>
-
   <section className="landing-form" id="join">
    <div className="landing-form-copy">
     <span className="eyebrow">{view==="signup"?t("ابدأ من هنا","Start here"):t("دخول المحلات","Business sign in")}</span>
@@ -93,6 +86,13 @@ function Landing({t,en,platform,onDone}){
     <button className="primary" disabled={busy} type="submit">{busy?t("لحظة…","One moment…"):view==="signup"?t("إنشاء الحساب","Create the account"):t("دخول","Sign in")}</button>
     <button className="link" type="button" onClick={()=>{ERR("");V(view==="signup"?"login":"signup")}}>{view==="signup"?t("عندي حساب بالفعل","I already have an account"):t("معنديش حساب، أعمل واحد","No account yet, create one")}</button>
    </form>
+  </section>
+
+  <section className="landing-steps">
+   {[[t("١","1"),t("اعمل حساب","Create an account"),t("اسم المحل وإيميل وكلمة سر. الكارت بيتعمل على طول.","Your shop name, an email and a password. The card exists immediately.")],
+     [t("٢","2"),t("صمّم الكارت","Design the card"),t("الاسم واللوجو والألوان وعدد الأختام والمكافأة. كله من لوحة واحدة.","Name, logo, colours, stamp count and reward, all from one dashboard.")],
+     [t("٣","3"),t("خلّي عملاءك يجمعوا","Let customers collect"),t("كل عميل بيعمل كارت لوحده من لينك محلك، والأختام بتتسجل عند الاستقبال.","Each customer makes their own card from your link, and stamps are recorded at the desk.")]].map(([num,title,body])=>
+    <article className="landing-step" key={title}><i>{num}</i><h3>{title}</h3><p>{body}</p></article>)}
   </section>
 
   <footer className="landing-foot"><span className="landing-mark">{platform}</span><small>{t("كروت ولاء للمحلات، من غير ورق.","Loyalty cards for shops, without paper.")}</small></footer>
@@ -640,4 +640,4 @@ function CardWizard({shopName,programId,onDone,busy}){
    </section>}
   </div>
  </div>;
-}
+  }
