@@ -830,3 +830,7 @@ main:has(.editor) .customer-row{border-radius:16px;box-shadow:var(--shadow-1)}
 .card-page-actions{display:grid;gap:10px;width:100%;max-width:380px}
 .wallet-btn{display:flex;align-items:center;justify-content:center;gap:8px;background:#111;color:#fff;border-radius:14px;padding:14px;font-weight:800;font-size:14.5px;text-decoration:none}
 .wallet-btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.card-page{align-content:start;padding-top:9vh}
+.card-page-pass .pass-stamps{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:10px 0}
+.card-page-pass .pass-stamps i{width:26px;height:26px;border-radius:50%;border:1.5px solid rgba(255,255,255,.45);display:inline-block}
+.card-page-pass .pass-stamps i.on{background:rgba(255,255,255,.9);border-color:#fff}
