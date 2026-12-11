@@ -77,6 +77,7 @@ async function state(req,program){
   ...publicPolicy(policy),
   member:await member(req),
   staff:isStaff,
+  tableQr:!!program.tableKey,
   owner,
   staffName:owner?"المالك":person?.name||"",
   staffRole:owner?"owner":person?.role||"",
