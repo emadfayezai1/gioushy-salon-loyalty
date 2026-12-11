@@ -226,3 +226,11 @@ main:has(.membership){max-width:720px}
 .mode-option.active{border-color:var(--charcoal);background:#fbf7f0}
 .mode-check{font-style:normal;width:22px;height:22px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-size:12px;flex:none;background:#fff}
 .mode-option.active .mode-check{background:var(--charcoal);color:#fff5e2;border-color:var(--charcoal)}
+.coupon{display:grid;gap:8px;background:#f7f1e6;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px}
+.coupon.used{opacity:.7}
+.coupon-code{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.coupon-code code{display:inline-block;font:600 15px monospace;letter-spacing:.12em;background:#fff;border:1px dashed var(--gold);border-radius:8px;padding:6px 10px}
+.coupon-code small{color:var(--muted);font-size:12px}
+.coupon-note{color:var(--muted);font-size:12.5px}
+.coupon-terms{margin:0;font-size:12px;color:var(--muted)}
+.coupons .primary{justify-self:start}
