@@ -1,12 +1,12 @@
 import {appleUpdatesReady,publishAppleOffer,pushAppleBatch} from "../../../lib/apple-wallet.mjs";
 import {googleWalletReady, syncGoogleCard, notifyGoogleOffer, patchGoogleClass, walletDiagnostics, walletRawObjectPatch, walletRawClassPatch} from "../../../lib/google-wallet.mjs";
-import {DEFAULT_PROGRAM_ID, listPrograms, platformName, programForStaff, resolveProgram, saveProgram} from "../../../lib/program.mjs";
+import {DEFAULT_PROGRAM_ID, createProgram, listPrograms, platformName, programForStaff, resolveProgram, saveProgram} from "../../../lib/program.mjs";
 import {policyFromProgram, publicPolicy} from "../../../lib/policy.mjs";
 import {addServiceStamp, deleteService, listServices, memberServiceState, saveService, serviceTotal} from "../../../lib/services.mjs";
 import {claimCoupon, deleteCoupon, listCoupons, lookupClaim, memberCoupons, redeemClaim, saveCoupon} from "../../../lib/coupons.mjs";
 import {findInviter, invitedCount, linkReferral, memberInviteCode, referralMap} from "../../../lib/referrals.mjs";
 import {deleteTier, listTiers, memberVisits, saveTier, tierFor, visitMap} from "../../../lib/tiers.mjs";
-import {PIN_COOKIE, cleanPin, passwordHash, listStaff, loginOwner, loginPin, ownerAccount, recordVisit, saveOwnerAccount, saveStaff, staffFromCookie, staffStats} from "../../../lib/staff.mjs";
+import {PIN_COOKIE, cleanEmail, cleanPassword, cleanPin, passwordHash, listStaff, loginOwner, loginPin, ownerAccount, recordVisit, saveOwnerAccount, saveStaff, staffFromCookie, staffStats} from "../../../lib/staff.mjs";
 import {database} from "../../../lib/db.mjs";
 import {env} from "cloudflare:workers";
 import qr from "qrcode-generator";
@@ -113,7 +113,7 @@ async function state(req,program){
   appleUpdates:appleUpdatesReady(env),
   setupOpen:!(await ownerAccount(env,program.id)),
   platform:{name:platformName(env)},
-  build:"tenancy-1"
+  build:"tenancy-2"
  };
  if(isStaff){
   body.program=programForStaff(program);
@@ -142,6 +142,7 @@ async function rewardInviter(env,program,policy,inviterId){
 export async function GET(req){
  const url=new URL(req.url);
  const program=await resolveProgram(env,url.searchParams.get("program"));
+ if(!program)return json({error:"notFound"},404);
  const report=url.searchParams.get("export");
  if(report!==null){
   if(!(await manager(req,program)))return json({},403);
@@ -196,6 +197,7 @@ export async function POST(req){
  if(req.headers.get("origin")!==new URL(req.url).origin || !req.headers.get("content-type")?.startsWith("application/json"))return json({},403);
  const b=await req.json(), db=database(env), now=Date.now(), fail=(error,status=400)=>json({error},status);
  const program=await resolveProgram(env,b.programId);
+ if(!program)return json({error:"notFound"},404);
  if(b.action==="walletDebug"){
   if(String(b.key||"")!=="wd-7f3c91a2e45b")return fail("forbidden",403);
   const memberId=String(b.member||"").toUpperCase();
@@ -288,6 +290,29 @@ export async function POST(req){
   const result=await saveStaff(env,program.id,b.staff&&typeof b.staff==="object"?b.staff:b);
   if(result.error)return fail(result.error);
   return json({staff:result.staff,list:await listStaff(env,program.id)});
+ }
+ if(b.action==="businessSignup"){
+  const businessName=String(b.businessName||"").trim().slice(0,60);
+  const email=cleanEmail(b.email);
+  const password=String(b.password||"");
+  if(!businessName||!email||!cleanPassword(password))return fail("details");
+  const takenEmail=await db.prepare("SELECT id FROM accounts WHERE email=?").bind(email).first().catch(()=>null);
+  if(takenEmail)return fail("emailTaken",409);
+  const created=await createProgram(env,{name:businessName,shopName:b.shopName||businessName,slug:b.slug||businessName});
+  if(created.error)return fail(created.error,created.error==="slugTaken"?409:400);
+  // The owner login is the same credential the desk already understands, so a
+  // new business can sign in and work on day one with no second auth path.
+  const owner=await saveOwnerAccount(env,created.program.id,{name:businessName,email,password});
+  if(owner.error){
+    // Never leave a half-made business behind: park it so it is not reachable.
+    await db.prepare("UPDATE programs SET active=0 WHERE id=?").bind(created.program.id).run().catch(()=>{});
+    return fail(owner.error,owner.error==="emailTaken"?409:400);
+  }
+  // Platform identity: who the business is and whether its email is confirmed.
+  // Credentials of record stay on the owner row; this row never holds a secret.
+  await db.prepare("INSERT INTO accounts(id,email,password_hash,password_salt,program_id,role,verified,created) VALUES(?,?,?,?,?,?,?,?)")
+    .bind(crypto.randomUUID().replaceAll("-","").slice(0,20),email,"","",created.program.id,"owner",0,Date.now()).run();
+  return json({ok:true,programId:created.program.id,slug:created.slug,platform:{name:platformName(env)}});
  }
  if(b.action==="register"){
   const name=String(b.name||"").trim(), phone=String(b.phone||"").replace(/[\s()-]/g,"").replace(/^\+20/,"0").replace(/^0020/,"0");
