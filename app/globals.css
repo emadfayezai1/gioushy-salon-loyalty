@@ -812,9 +812,9 @@ main:has(.editor) .customer-row{border-radius:16px;box-shadow:var(--shadow-1)}
 .wizard-celebrate .ghost{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--orange);color:var(--orange-deep);background:#fff7f1;border-radius:12px;padding:10px 16px;font:inherit;font-weight:800;text-decoration:none;width:max-content}
 
 /* ---- customer join page (focused, no marketing chrome) ---- */
-.join-page{min-height:100vh;display:grid;align-content:center;justify-items:center;gap:18px;padding:32px 18px;background:radial-gradient(120% 90% at 50% 0%,#fff3e6 0%,#f6f3ed 60%)}
+.join-page{min-height:100vh;display:grid;align-content:start;padding-top:14vh;justify-items:center;gap:18px;padding:32px 18px;background:radial-gradient(120% 90% at 50% 0%,#fff3e6 0%,#f6f3ed 60%)}
 .join-page-head{text-align:center;display:grid;gap:6px}
-.join-page-head h1{font-size:clamp(22px,5vw,28px);font-weight:900;margin:0}
+.join-page-head h1{font-size:clamp(22px,5vw,28px);font-weight:900;margin:0;background:none;box-shadow:none;padding:0}
 .join-page-head p{margin:0;color:var(--muted);font-size:14px}
 .join-page-form{width:100%;max-width:380px;background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:20px;display:grid;gap:14px;box-shadow:0 10px 30px rgba(32,31,29,.06)}
 .join-page-form label{display:grid;gap:6px;font-size:13px;font-weight:700;color:var(--ink)}
