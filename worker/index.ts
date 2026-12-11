@@ -23,6 +23,14 @@ const worker = {
         },
       };
     }
+    // A business's public card page lives at /c/<slug>. The page reads the slug
+    // from the browser's address, so the server only has to hand that path to
+    // the app instead of answering 404.
+    const incoming = new URL(request.url);
+    if (/^\/c\/[a-z0-9-]{1,40}\/?$/i.test(incoming.pathname)) {
+      incoming.pathname = "/";
+      request = new Request(incoming.toString(), request);
+    }
     return runWithConnectorBinding(binding, () => handler.fetch(request, env, ctx));
   },
 };
