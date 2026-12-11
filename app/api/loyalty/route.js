@@ -294,8 +294,17 @@ export async function POST(req){
   if(program.tableKey && b.scan!==program.tableKey)return fail("scan",403);
   if(!name||name.length>70||!/^\+?\d{8,15}$/.test(phone))return fail("details");
   const key=crypto.randomUUID().replaceAll("-",""), id=crypto.randomUUID().slice(0,8).toUpperCase();
-  const result=await db.prepare("INSERT INTO members(id,secret,name,phone,program_id) VALUES(?,?,?,?,?) ON CONFLICT(program_id,phone) DO NOTHING").bind(id,key,name,phone,program.id).run();
-  if(!result.meta.changes)return fail("exists",409);
+  let result=await db.prepare("INSERT INTO members(id,secret,name,phone,program_id) VALUES(?,?,?,?,?) ON CONFLICT(program_id,phone) DO NOTHING").bind(id,key,name,phone,program.id).run().catch(error=>({error}));
+  if(result.error){
+    // A database that still carries the old global phone index rejects this
+    // conflict target. Fall back to an explicit duplicate check so a customer
+    // can always register, whatever the schema drifted to.
+    const existing=await db.prepare("SELECT id FROM members WHERE program_id=? AND phone=?").bind(program.id,phone).first();
+    if(existing)return fail("exists",409);
+    result=await db.prepare("INSERT INTO members(id,secret,name,phone,program_id) VALUES(?,?,?,?,?)").bind(id,key,name,phone,program.id).run().catch(error=>({error}));
+    if(result.error)return fail("details",409);
+  }
+  if(!result.meta||!result.meta.changes)return fail("exists",409);
   const ref=String(b.ref||"").trim().toUpperCase();
   let referral=null;
   if(ref){
