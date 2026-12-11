@@ -2,6 +2,7 @@ import {appleUpdatesReady,publishAppleOffer,pushAppleBatch} from "../../../lib/a
 import {googleWalletReady, syncGoogleCard, notifyGoogleOffer, patchGoogleClass} from "../../../lib/google-wallet.mjs";
 import {DEFAULT_PROGRAM_ID, listPrograms, programForStaff, resolveProgram, saveProgram} from "../../../lib/program.mjs";
 import {policyFromProgram, publicPolicy} from "../../../lib/policy.mjs";
+import {addServiceStamp, deleteService, listServices, memberServiceState, saveService, serviceTotal} from "../../../lib/services.mjs";
 import {PIN_COOKIE, cleanPin, listStaff, loginOwner, loginPin, ownerAccount, recordVisit, saveOwnerAccount, saveStaff, staffFromCookie, staffStats} from "../../../lib/staff.mjs";
 import {database} from "../../../lib/db.mjs";
 import {env} from "cloudflare:workers";
@@ -73,9 +74,11 @@ async function state(req,program){
  const owner=staff(req);
  const person=owner?null:await staffFromCookie(env,program.id,cookie(req,PIN_COOKIE));
  const isStaff=owner||!!person;
+ const card=await member(req);
  const body={
   ...publicPolicy(policy),
-  member:await member(req),
+  member:card,
+  services:card?await memberServiceState(env,program.id,card.id):[],
   staff:isStaff,
   tableQr:!!program.tableKey,
   owner,
@@ -87,6 +90,7 @@ async function state(req,program){
  };
  if(isStaff){
   body.program=programForStaff(program);
+  body.serviceList=await listServices(env,program.id);
   if(owner||person?.role==="owner")body.ownerAccount=await ownerAccount(env,program.id);
   if(owner)body.programs=(await listPrograms(env)).map(programForStaff);
  }
@@ -206,6 +210,18 @@ export async function POST(req){
   return json({recovery:cookie(req,"salon_card")});
  }
  if(!(await manager(req,program)))return fail("auth",403);
+ if(b.action==="services")return json({services:await listServices(env,program.id)});
+ if(b.action==="serviceSave"){
+  const input=b.service&&typeof b.service==="object"?b.service:b;
+  const result=await saveService(env,program.id,input,policyFromProgram(program).goal);
+  if(result.error)return fail(result.error,result.error==="missing"?404:400);
+  return json({service:result.service,services:await listServices(env,program.id)});
+ }
+ if(b.action==="serviceDelete"){
+  const result=await deleteService(env,program.id,b.serviceId);
+  if(result.error)return fail(result.error,result.error==="missing"?404:409);
+  return json({deleted:true,services:await listServices(env,program.id)});
+ }
  if(b.action==="notifyOffer"){
   const message=typeof b.message==="string"?b.message.trim():"";
   if(!message||message.length>200)return fail("details");
@@ -263,7 +279,7 @@ export async function POST(req){
  const id=String(b.id||"").trim().toUpperCase();
  // Stamping and redeeming are desk actions: they need a desk session, either the
  // shared reception password or a staff PIN, and it has to be this program's.
- if(["staffVisit","lookup","redeem"].includes(b.action)){
+ if(["staffVisit","lookup","redeem","serviceVisit","serviceRedeem"].includes(b.action)){
   const deskStaff=staff(req)||await staffFromCookie(env,program.id,cookie(req,PIN_COOKIE));
   if(!deskStaff)return fail("auth",403);
  }
@@ -278,7 +294,49 @@ export async function POST(req){
  }
  if(b.action==="lookup"){
   const record=await db.prepare("SELECT id,name,stamps,last FROM members WHERE id=? AND program_id=?").bind(id,program.id).first();
-  return record?json({record}):fail("missing",404);
+  if(!record)return fail("missing",404);
+  return json({record,services:await memberServiceState(env,program.id,record.id)});
+ }
+// Multi-service: one stamp on one service. The service's own goal and cooldown
+// decide, and the legacy members.stamps total is kept as the sum of the service
+// counters so segments, exports and the Wallet pass stay truthful.
+ if(b.action==="serviceVisit"){
+  const serviceId=String(b.serviceId||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,12);
+  const holder=await db.prepare("SELECT id FROM members WHERE id=? AND program_id=?").bind(id,program.id).first();
+  if(!holder)return fail("missing",404);
+  const policy=policyFromProgram(program);
+  const result=await addServiceStamp(env,program.id,holder.id,serviceId,policy.cooldownMs,now);
+  if(result.error==="missing")return fail("missing",404);
+  const services=await memberServiceState(env,program.id,holder.id);
+  const total=Math.min(policy.goal,serviceTotal(services));
+  await db.prepare("UPDATE members SET stamps=?,last=? WHERE id=? AND program_id=?").bind(total,now,holder.id,program.id).run();
+  const record=await db.prepare("SELECT id,name,stamps,last FROM members WHERE id=? AND program_id=?").bind(id,program.id).first();
+  if(result.error)return json({notice:result.error,record,services,service:result});
+  const walletSynced=await syncGoogleCard(env,record,policy,program);
+  await recordVisit(env,program.id,record.id,(await actor(req,program))?.id,"visit");
+  return json({notice:"credited",record,services,service:result,walletSynced});
+ }
+// Multi-service: hand over one service's reward. Only that service's counter is
+// reset; the customer keeps their stamps on every other service.
+ if(b.action==="serviceRedeem"){
+  const serviceId=String(b.serviceId||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,12);
+  const policy=policyFromProgram(program);
+  const services=await memberServiceState(env,program.id,id);
+  const target=services.find(item=>item.id===serviceId);
+  if(!target)return fail("missing",404);
+  const goal=target.goal||policy.goal;
+  if(!goal||target.stamps<goal)return fail("ineligible",409);
+  const receipt=crypto.randomUUID();
+  await db.batch([
+   db.prepare("INSERT INTO rewards(id,member,service,time,discount) VALUES(?,?,?,?,?)").bind(receipt,id,target.name||target.id,now,policy.discount),
+   db.prepare("UPDATE member_services SET stamps=0,last=? WHERE member=? AND service_id=? AND program_id=?").bind(now,id,target.id,program.id)
+  ]);
+  const after=await memberServiceState(env,program.id,id);
+  await db.prepare("UPDATE members SET stamps=?,last=? WHERE id=? AND program_id=?").bind(Math.min(policy.goal,serviceTotal(after)),now,id,program.id).run();
+  const record=await db.prepare("SELECT id,name,stamps,last FROM members WHERE id=? AND program_id=?").bind(id,program.id).first();
+  const walletSynced=await syncGoogleCard(env,record,policy,program);
+  await recordVisit(env,program.id,id,(await actor(req,program))?.id,"redeem");
+  return json({notice:"redeemed",record,services:after,walletSynced});
  }
  if(b.action==="redeem"){
   if(!["hair","pedi"].includes(b.service)||!Number.isSafeInteger(b.last))return fail("details");
