@@ -13,10 +13,94 @@ const messages={
  offerUnconfirmed:["تعذّر تأكيد الإرسال. راجع الكارت قبل ما تبعت تاني.","Could not confirm delivery. Check a pass before resending."],
  walletUnavailable:["فعّل قناة Wallet الأول.","Set up a Wallet channel first."],camera:["تعذّر فتح الكاميرا. اسمح بالوصول إليها أو اكتب كود العضوية.","Camera unavailable. Allow camera access or type the member number."],credited:["اتسجلت زيارتك واتضاف ختم للكارت.","Visit recorded. Your stamp is on the card."],cooldown:["زيارتك اتسجلت بالفعل. تقدر تسجل تاني بعد مرور ٢٤ ساعة.","Your visit is already recorded. Allow 24 hours between visits."],ready:["مكافأتك جاهزة. ورّي كود العضوية للاستقبال.","Your reward is ready. Show reception your member code."],redeemed:["تم تأكيد استخدام المكافأة.","Reward redemption confirmed."],auth:["الكود غير صحيح. حاول مرة تانية.","That code didn’t match. Try again."],session:["الجلسة انتهت. سجّل الدخول تاني من الاستقبال.","Your session ended. Sign in at reception again."],passwordMismatch:["كلمتين السر مش زي بعض.","The two passwords do not match."],weakPassword:["كلمة السر قصيرة. خليها ٨ أحرف على الأقل.","That password is short. Use at least 8 characters."],emailTaken:["الإيميل ده مستخدم بالفعل.","That email is already in use."],ownerExists:["في حساب لصاحب المحل بالفعل. اللينك ده مقفول.","An owner account already exists. This link is closed."],forbidden:["الإجراء ده لصاحب المحل بس.","Owner only."],duplicate:["في تصنيف بنفس الاسم بالفعل. اختار اسم تاني.","A tier with this name already exists."],exists:["الرقم ده له كارت بالفعل. استخدم كود الاسترجاع.","This phone already has a card. Use your recovery code."],details:["راجع البيانات المدخلة.","Please check your details."],scan:["امسح QR الموجود في الصالون.","Scan the QR at the salon."],missing:["رقم العضوية غير موجود.","Member number not found."],ineligible:["تعذّر الاستبدال. راجع الرصيد وموعد آخر زيارة.","Unable to redeem. Check the balance and last visit."],saved:["تم حفظ العرض.","Offer saved."],network:["تعذّر الاتصال. حاول تاني.","Connection failed. Please try again."],already:["الكوبون مستلم بالفعل.","You already claimed this coupon."],full:["عدد الكوبونات خلص.","This coupon is fully claimed."],expired:["الكوبون منتهي.","This coupon has expired."],couponRedeemed:["تم استخدام الكوبون.","Coupon redeemed."]};
 const empty={goal:5,discount:100,member:null};
+// The platform's own front page. It is the only page a visitor sees at the
+// root: what EF Stamp is, what a card does, and the two ways in, a business
+// signing up or an owner signing in. A business's card page lives at /c/<slug>.
+function Landing({t,en,platform,onDone}){
+ const [view,V]=useState("signup");
+ const [form,F]=useState({businessName:"",email:"",password:"",slug:""});
+ const [busy,BUSY]=useState(false);
+ const [error,ERR]=useState("");
+ const set=(k,v)=>F(current=>({...current,[k]:v}));
+ async function call(body){
+  const r=await fetch("/api/loyalty",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  const v=await r.json().catch(()=>({}));
+  if(!r.ok){const err=Error(v.error||"network");err.detail=v.detail||"";throw err}
+  return v;
+ }
+ async function submit(event){
+  event.preventDefault();ERR("");BUSY(true);
+  try{
+   if(view==="signup"){
+    const made=await call({action:"businessSignup",businessName:form.businessName,email:form.email,password:form.password,slug:form.slug||form.businessName});
+    if(made&&made.slug){location.href="/c/"+made.slug;return}
+   }else{
+    await call({action:"ownerLogin",email:form.email,password:form.password});
+    onDone&&onDone();
+    location.reload();
+    return;
+   }
+  }catch(failure){
+   ERR(failure.message||"network");
+  }finally{BUSY(false)}
+ }
+ return <><main className="landing">
+  <section className="landing-hero">
+   <div className="landing-copy">
+    <span className="eyebrow">{t("كارت ولاء رقمي لمحلك","A digital loyalty card for your shop")}</span>
+    <h1>{t("كارت ولاء لمحلك، على تليفون عميلك","Your shop's loyalty card, on your customer's phone")}</h1>
+    <p>{t("اعمل حساب لمحلك في دقيقة، صمّم الكارت باسمك وألوانك، وخلّي عملاءك يجمعوا الأختام من غير ورق ولا تطبيق.","Create your shop's account in a minute, design the card in your own name and colours, and let customers collect stamps with no paper and no app.")}</p>
+    <div className="landing-actions">
+     <a className="primary" href="#join">{t("اعمل حساب لمحلك","Create your shop account")}</a>
+     <a className="ghost" href="#login" onClick={()=>V("login")}>{t("دخول المحلات","Business sign in")}</a>
+    </div>
+    <ul className="join-points landing-points">
+     <li>{t("كارت على Google Wallet من غير تطبيق","A card in Google Wallet, no app")}</li>
+     <li>{t("أختام ومكافآت وكوبونات وإحالات","Stamps, rewards, coupons and referrals")}</li>
+     <li>{t("كل محل ببياناته لوحده","Every business keeps its own data")}</li>
+    </ul>
+   </div>
+   <div className="landing-art" aria-hidden="true">
+    <div className="landing-card">
+     <div className="landing-card-top"><span className="landing-mark">{platform}</span></div>
+     <div className="landing-dots">{Array.from({length:6},(_,i)=><i key={i} className={i<4?"on":""}/>)}<b>✧</b></div>
+     <div className="landing-card-foot"><span>{t("المكافأة","Reward")}<b>{t("خدمة مجانية","A free service")}</b></span><span>{t("الأختام","Stamps")}<b dir="ltr">4 / 6</b></span></div>
+    </div>
+   </div>
+  </section>
+
+  <section className="landing-steps">
+   {[[t("١","1"),t("اعمل حساب","Create an account"),t("اسم المحل وإيميل وكلمة سر. الكارت بيتعمل على طول.","Your shop name, an email and a password. The card exists immediately.")],
+     [t("٢","2"),t("صمّم الكارت","Design the card"),t("الاسم واللوجو والألوان وعدد الأختام والمكافأة. كله من لوحة واحدة.","Name, logo, colours, stamp count and reward, all from one dashboard.")],
+     [t("٣","3"),t("خلّي عملاءك يجمعوا","Let customers collect"),t("كل عميل بيعمل كارت لوحده من لينك محلك، والأختام بتتسجل عند الاستقبال.","Each customer makes their own card from your link, and stamps are recorded at the desk.")]].map(([num,title,body])=>
+    <article className="landing-step" key={title}><i>{num}</i><h3>{title}</h3><p>{body}</p></article>)}
+  </section>
+
+  <section className="landing-form" id="join">
+   <div className="landing-form-copy">
+    <span className="eyebrow">{view==="signup"?t("ابدأ من هنا","Start here"):t("دخول المحلات","Business sign in")}</span>
+    <h2>{view==="signup"?t("اعمل حساب لمحلك","Create your shop account"):t("ادخل على لوحة محلك","Open your dashboard")}</h2>
+    <p>{view==="signup"?t("الإيميل ده هو اللي هتدخل بيه على لوحة التحكم. مفيش رسالة تأكيد دلوقتي، الحساب بيفتح على طول.","This email is what you sign in with. There is no confirmation email yet, the account opens straight away."):t("نفس الإيميل وكلمة السر اللي عملت بيهم الحساب.","The same email and password you signed up with.")}</p>
+   </div>
+   <form className="join-form landing-signup" id="login" onSubmit={submit}>
+    {view==="signup"&&<label>{t("اسم المحل","Shop name")}<input value={form.businessName} maxLength={60} required onChange={e=>set("businessName",e.target.value)} placeholder={t("مثال: صالون النور","For example: Nour Salon")}/></label>}
+    <label>{t("الإيميل","Email")}<input type="email" dir="ltr" value={form.email} required autoComplete="email" onChange={e=>set("email",e.target.value)} placeholder="you@shop.com"/></label>
+    <label>{t("كلمة السر","Password")}<input type="password" dir="ltr" value={form.password} required autoComplete={view==="signup"?"new-password":"current-password"} onChange={e=>set("password",e.target.value)} placeholder={t("٨ أحرف على الأقل","At least 8 characters")}/></label>
+    {view==="signup"&&<label>{t("عنوان صفحتك (اختياري)","Your page address (optional)")}<input dir="ltr" value={form.slug} maxLength={40} onChange={e=>set("slug",e.target.value)} placeholder={t("اسم-المحل","my-shop")}/><small className="landing-hint">{t("هيبقى efstamp/c/… وتقدر تغيّره بعدين.","It becomes /c/… and you can change it later.")}</small></label>}
+    {error&&<aside role="status">{MESSAGES[error]?.[+en]||error}</aside>}
+    <button className="primary" disabled={busy} type="submit">{busy?t("لحظة…","One moment…"):view==="signup"?t("إنشاء الحساب","Create the account"):t("دخول","Sign in")}</button>
+    <button className="link" type="button" onClick={()=>{ERR("");V(view==="signup"?"login":"signup")}}>{view==="signup"?t("عندي حساب بالفعل","I already have an account"):t("معنديش حساب، أعمل واحد","No account yet, create one")}</button>
+   </form>
+  </section>
+
+  <footer className="landing-foot"><span className="landing-mark">{platform}</span><small>{t("كروت ولاء للمحلات، من غير ورق.","Loyalty cards for shops, without paper.")}</small></footer>
+ </main></>;
+}
+
 export default function Home(){
  const [setupTok,setSetupTok]=useState(""),[setupOn,setSetupOn]=useState(false),[setupDetail,setSetupDetail]=useState(""),[pw,setPw]=useState(""),[en,E]=useState(false),[data,D]=useState(empty),[mode,M]=useState("card"),[notice,N]=useState(""),[busy,B]=useState(false),[recovery,R]=useState(""),[record,Q]=useState(null),[loaded,L]=useState(false);
  const [offerPreview,setOfferPreview]=useState(""),[offerResult,setOfferResult]=useState(null);
- const [scanner,S]=useState(""),[code,C]=useState(""),[walletWarning,W]=useState(false),[svcState,SV]=useState([]),[claim,setClaim]=useState(null),[origin,setOrigin]=useState(""),[gone,GONE]=useState(false);
+ const [scanner,S]=useState(""),[code,C]=useState(""),[walletWarning,W]=useState(false),[svcState,SV]=useState([]),[claim,setClaim]=useState(null),[origin,setOrigin]=useState(""),[gone,GONE]=useState(false),[scanProgram,setScanProgram]=useState("");
  const t=(a,b)=>en?b:a,m=data.member,goal=data.goal,count=m?.stamps||0;
  const services=data.services||[];
  const cardMode=data.mode||"stamps";
@@ -24,8 +108,20 @@ export default function Home(){
  // Which business this page is for: /c/<slug> on the platform, nothing on the
  // root, where the default business answers.
  const tenant=()=>{try{const hit=/^\/c\/([a-z0-9-]{1,40})/i.exec(location.pathname||"");return hit?hit[1].toLowerCase():""}catch{return ""}};
- const post=async(body)=>{const slug=tenant();const r=await fetch("/api/loyalty",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(slug?{...body,programId:slug}:body)});const v=await r.json();if(!r.ok){const err=Error(v.error||"network");err.detail=v.detail||"";throw err}return v};
- async function refresh(){const slug=tenant();const r=await fetch("/api/loyalty"+(slug?"?program="+encodeURIComponent(slug):""),{cache:"no-store"});if(r.status===404){GONE(true);throw Error("notFound")}if(!r.ok)throw Error("network");let d=await r.json();D(d);L(true);return d}
+ const post=async(body)=>{const slug=tenant()||scanProgram;const r=await fetch("/api/loyalty",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(slug?{...body,programId:slug}:body)});const v=await r.json();if(!r.ok){const err=Error(v.error||"network");err.detail=v.detail||"";throw err}return v};
+ async function refresh(){
+  const slug=tenant();
+  const visit=slug?"":(sessionStorage.getItem("visit")||"");
+  const query=slug?"?program="+encodeURIComponent(slug):(visit?"?scan="+encodeURIComponent(visit):"");
+  const r=await fetch("/api/loyalty"+query,{cache:"no-store"});
+  if(r.status===404){GONE(true);throw Error("notFound")}
+  if(!r.ok)throw Error("network");
+  let d=await r.json();D(d);L(true);
+  // A scanned table QR lands on the platform page, so remember which business
+  // that key belongs to and use it for everything the visitor does next.
+  if(!slug&&visit)setScanProgram(d.programId||"");
+  return d;
+ }
  useEffect(()=>{
   E(localStorage.getItem("lang")==="en");
   setOrigin(location.origin);
@@ -93,6 +189,8 @@ export default function Home(){
   {[["admin","الاستقبال"],["settings","تعديل الكارت"],["customers","العملاء"],["messages","الرسايل"],["staff","الموظفين"],["account","الحساب"]].map(([key,label])=>
    <button key={key} type="button" className={"shell-tab"+(mode===key?" active":"")} disabled={key!=="admin"&&key!=="settings"&&data.staffRole!=="owner"} onClick={()=>M(key)}>{label}</button>)}
  </nav>:null;
+ const onPlatformRoot=!tenant()&&!scanProgram&&!sessionStorage.getItem("visit");
+ if(loaded&&onPlatformRoot&&!data.staff&&!data.member&&mode!=="admin")return <><header className="landing-head"><span className="landing-brand"><span className="landing-brand-mark">EF</span>{data.platform?.name||"EF Stamp"}</span><button className="lang" onClick={()=>{E(!en);localStorage.setItem("lang",en?"ar":"en")}}>{en?"العربية":"English"}</button></header><Landing t={t} en={en} platform={data.platform?.name||"EF Stamp"} onDone={()=>refresh().catch(()=>{})}/></>;
  if(gone)return <><main><section className="band gone-page"><span className="eyebrow">{t("مش موجودة","Not found")}</span><h1>{t("الصفحة دي مش موجودة","This page does not exist")}</h1><p>{t("الرابط ده مش تابع لأي محل على المنصة. اتأكد من اللينك، أو ابدأ من صفحة المنصة.","This link does not belong to a business on the platform. Check the link, or start from the platform page.")}</p><a className="primary" href="/">{t("صفحة المنصة","Platform page")}</a></section></main></>;
  return <><header>{(data.logoUrl||data.wideLogoUrl)?<img src={data.logoUrl||data.wideLogoUrl} alt={data.shopName||"Loyalty card"}/>:<span className="brand-fallback">{data.programName||data.shopName||""}</span>}<button className="lang" onClick={()=>{E(!en);localStorage.setItem("lang",en?"ar":"en")}}>{en?"العربية":"English"}</button></header><main>
  {mode==="settings"||mode==="customers"||mode==="messages"||mode==="staff"||mode==="account"?null:mode!=="admin"?<><nav className="site-nav" aria-label="أقسام الصفحة"><a className="nav-brand" href="#top">{String(data.programName||data.shopName||"").toUpperCase()}{data.programId==="gioushy"&&<small>BEAUTY SALON</small>}</a><div className="nav-links"><a href="#join">{t("اعمل كارتك","Get your card")}</a><a href="#how">{t("إزاي بيشتغل","How it works")}</a><a href="#features">{t("المميزات","Features")}</a><a href="#compare">{t("ليه رقمي","Why digital")}</a><a href="#faq">{t("الأسئلة","FAQ")}</a></div><a className="nav-cta" href="#join">{t("افتح كارتك","Get your card")}</a></nav><section className="hero" id="top"><div className="hero-copy"><span className="eyebrow">{t("كارت ولاء رقمي","A digital loyalty card")}</span><h1>{t("كارتك في تليفونك، والأختام بتتجمّع لوحدها","Your card lives in your phone")}</h1><p className="lede">{t("من غير كارت ورق. تمسح كود الترابيزة عند الاستقبال، الختم بيتسجل على كارتك، ولما تكمّل بتاخد مكافأتك.","No paper card. Scan the table code at reception, your stamp is recorded, and your reward is waiting when the card is full.")}</p><div className="hero-cta"><a className="primary" href={m?"#balance":"#join"}>{m?t("شوف رصيدك","See your balance"):t("افتح كارتك","Get your card")}</a>{data.googleWallet&&<a className="ghost" href="/api/google-wallet">{t("إضافة إلى Google Wallet","Add to Google Wallet")}</a>}</div><small className="hero-note">{t("بيشتغل على Google Wallet، ومن غير ما تنزّل أي تطبيق.","Works with Google Wallet. No app to download.")}</small></div><div className="hero-art"><div className="phone-frame"><div className="phone-notch"></div><div className="membership" style={{background:data.color||"#2A2823",color:data.textColor||"#FFF5E2"}}><svg className="wave" viewBox="0 0 500 220" preserveAspectRatio="none" aria-hidden="true">{Array.from({length:38},(_,i)=><path key={i} d={'M '+(165+i*3)+' -20 C '+(400+i*1.7)+' 100 '+(160+i*3)+' 150 '+(370+i*4)+' 245'}/>)}</svg><div className="mc-top"><div className="mc-brand">{String(data.programName||data.shopName||"").toUpperCase()}{data.programId==="gioushy"&&<small>BEAUTY SALON</small>}</div><div className="mc-who"><small>{t("الاسم","NAME")}</small><b>{m?m.name:t("بطاقة العضوية","Membership card")}</b></div></div>{m?<div className="mc-face">{cardMode==="discount"?<div className="mc-big"><b>{data.discount}%</b><small>{t("خصم على كل زيارة","off every visit")}</small></div>:cardMode==="points"?<div className="mc-big"><b>{count}</b><small>{t("نقطة","points")}</small></div>:<div className="mc-stamps" style={data.stampsPerRow>0?{maxWidth:(Number(data.stampsPerRow)*44+8*Math.max(0,Number(data.stampsPerRow)-1))+"px"}:undefined}>{Array.from({length:goal},(_,i)=><span key={i} className={i<count?"on":""}><i>{i<count?"✓":i+1}</i></span>)}<span className="mc-gift">✧</span></div>}</div>:<div className="mc-empty"><b dir="ltr">LOYALTY</b><small>{t("امسح كود الترابيزة عند الاستقبال","Scan the table code at reception")}</small></div>}<div className="mc-rule"/><div className="mc-bottom"><div className="mc-field"><small>{t("المكافأة","REWARD")}</small><b>{cardMode==="discount"?t("خصم "+data.discount+"٪",data.discount+"% off"):(reward||t("خدمة مجانية","A free service"))}</b></div><div className="mc-field mc-count"><small>{t("الأختام","STAMPS")}</small><b dir="ltr">{count} / {goal}</b></div>{m&&<img className="mc-qr" src="/api/loyalty?memberQr" alt={t("رمز QR الخاص بكارت عضويتك","Your loyalty card QR code")}/>}</div></div></div><div className="phone-caption">{t("كارتك على Google Wallet","Your card on Google Wallet")}</div></div></section>{!m?<section className="band join-band" id="join"><div className="join-copy"><span className="eyebrow">{t("ابدأ من هنا","Start here")}</span><h2>{mode==="restore"?t("استرجاع الكارت","Restore your card"):t("افتح كارتك","Join the loyalty program")}</h2><p>{t("اكتب اسمك ورقم موبايلك والكارت بيتعمل على طول. ونفس الكارت هو اللي بتضيفه على Google Wallet من غير أي تطبيق.","Type your name and number and your card is created instantly. The same card is the one you add to Google Wallet, no app needed.")}</p><ul className="join-points"><li>{t("الكارت بيوصلك على طول","Your card is ready instantly")}</li><li>{t("أضفه على Google Wallet بزرار واحد","One tap adds it to Google Wallet")}</li><li>{t("الأختام والمكافأة على نفس الكارت","Stamps and rewards on the same card")}</li></ul></div><div className="join-form"><form onSubmit={form(async fields=>{const v=await post({action:mode==="restore"?"restore":"register",scan:sessionStorage.getItem("visit"),ref:sessionStorage.getItem("ref"),...fields});if(v.recovery)R(v.recovery);M("card");await refresh()})}>{mode==="restore"?input(t("كود الاسترجاع","Recovery code"),"key"):<>{input(t("الاسم","Name"),"name",{maxLength:70,autoComplete:"given-name"})}{input(t("رقم الموبايل","Phone number"),"phone",{type:"tel",dir:"ltr",autoComplete:"tel"})}</>}{submit(mode==="restore"?"استرجاع":"إنشاء الكارت",mode==="restore"?"Restore card":"Create card")}</form><button className="link" onClick={()=>switchMode(mode==="restore"?"card":"restore")}>{mode==="restore"?t("إنشاء كارت جديد","Create a new card"):t("عندي كارت بالفعل","I already have a card")}</button></div></section>:<section><h2>{cardMode!=="discount"&&count>=goal?t("مكافأتك مستنياك","Your reward is waiting"):t("زيارتك الجاية","Your next visit")}</h2><p>{cardMode==="discount"?t("ورّي كود العضوية للاستقبال عشان ياخد خصم "+data.discount+"٪ على زيارتك.","Show your member code at reception for "+data.discount+"% off your visit."):count>=goal?t("ورّي كود العضوية للاستقبال في الزيارة التالية لتأكيد الخدمة.","Show reception your member number on the next visit to redeem."):t("بعد الحساب، ورّي كارتك للاستقبال لتسجيل الزيارة. زيارة واحدة كل ٢٤ ساعة.","Show your card at checkout. One visit every 24 hours.")}</p><button className="link" onClick={()=>run(async()=>R((await post({action:"recovery"})).recovery))}>{t("عرض كود استرجاع الكارت","Show recovery code")}</button></section>}
