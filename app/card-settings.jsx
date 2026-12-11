@@ -10,6 +10,7 @@ const COOLDOWN_PRESETS=[12,24,48,72];
 const MODE_LABELS={stamps:"كارت أختام",points:"كارت نقاط",discount:"كارت خصم"};
 const MODE_KEYS=["stamps","points","discount"];
 const COUPON_KINDS={item:"منتج مجاني",percent:"خصم %",amount:"خصم مبلغ"};
+const REFERRAL_LABELS={none:"بدون مكافأة",stamp:"ختم مجاني",points:"نقاط",coupon:"كوبون"};
 const couponLine=item=>item.kind==="percent"?item.value+"% خصم":item.kind==="amount"?item.value+" ج.م خصم":item.itemText;
 const MODE_HINTS={
  stamps:"زيارة = ختم، ولما الكارت يكمل بياخد المكافأة.",
@@ -261,6 +262,9 @@ export default function CardSettings({program,programs,onSaved,onBack,onNotify})
     <button className="group" type="button" onClick={()=>setSheet("coupons")}>
      <span><b>الكوبونات</b><small>عروض العميل بيستلمها ويستخدمها مرة واحدة</small></span><em>{coupons.length?coupons.length+" كوبون":"مفيش"}</em>
     </button>
+    <button className="group" type="button" onClick={()=>setSheet("referral")}>
+     <span><b>الإحالات</b><small>كود دعوة لكل عميل ومكافأة للي بيجيب صاحبه</small></span><em>{REFERRAL_LABELS[draft.referralReward||"none"]}</em>
+    </button>
     <button className="group" type="button" onClick={()=>setSheet("notify")}>
      <span><b>الإشعارات</b><small>ابعت عرض لحاملي الكارت</small></span><em>عرض</em>
     </button>
@@ -433,6 +437,28 @@ export default function CardSettings({program,programs,onSaved,onBack,onNotify})
     <button type="button" className="primary" disabled={busy} onClick={saveService}>{svc.id?"حفظ الخدمة":"إضافة الخدمة"}</button>
    </div>
    {svcStatus&&<aside role="status" className="save-status">{MESSAGES[svcStatus]||svcStatus}</aside>}
+  </Sheet>}
+
+  {sheet==="referral"&&<Sheet title="الإحالات" helper="كل عميل بياخد كود دعوة من كارت. اللي ينضم بالكود بيتسجل تحت اسمه، وهو بياخد المكافأة اللي تحددها." onClose={()=>setSheet("")}>
+   <Field label="مكافأة الدعوة" hint="اللي العميل بياخده لما صاحب جديد ينضم بكوده.">
+    <div className="chips-row">{Object.entries(REFERRAL_LABELS).map(([key,label])=>
+     <button key={key} type="button" className={"chip-btn"+((draft.referralReward||"none")===key?" active":"")} onClick={()=>set("referralReward",key)}>{label}</button>)}
+    </div>
+   </Field>
+   {["stamp","points"].includes(draft.referralReward||"none")&&<Field label="عدد الأختام أو النقاط" hint="بتتضاف لكارت اللي جاب صاحبه.">
+    <div className="stepper">
+     <button type="button" onClick={()=>set("referralValue",Math.max(1,(Number(draft.referralValue)||1)-1))}>−</button>
+     <b>{Number(draft.referralValue)||1}</b>
+     <button type="button" onClick={()=>set("referralValue",Math.min(20,(Number(draft.referralValue)||1)+1))}>+</button>
+    </div>
+   </Field>}
+   {(draft.referralReward||"none")==="coupon"&&<Field label="الكوبون" hint="العميل بياخد كوبون من الكوبونات اللي عملتها.">
+    <select value={draft.referralCoupon||""} onChange={event=>set("referralCoupon",event.target.value)}>
+     <option value="">اختار كوبون</option>
+     {coupons.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
+    </select>
+    {coupons.length===0&&<span className="field-hint">مفيش كوبونات لسه. اعمل كوبون من شاشة الكوبونات الأول.</span>}
+   </Field>}
   </Sheet>}
 
   {sheet==="coupons"&&<Sheet title="الكوبونات" helper="الكوبون بيظهر على كارت العميل، يستلمه بكود، والاستقبال بيستخدمه مرة واحدة." onClose={()=>setSheet("")}>
