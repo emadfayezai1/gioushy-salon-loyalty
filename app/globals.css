@@ -802,4 +802,5 @@ main:has(.editor) .customer-row{border-radius:16px;box-shadow:var(--shadow-1)}
 .wizard-summary small{color:var(--muted);font-size:12.5px}
 .wizard-summary b{font-size:14.5px;font-weight:800}
 .wizard-actions{display:flex;gap:10px}
-.wizard-actions .primary{flex:1}
+.wizard-actions .primary{flex:1;background:var(--orange);border-color:var(--orange);color:#fff}
+.wizard-actions .primary:hover{background:var(--orange-deep);border-color:var(--orange-deep)}
