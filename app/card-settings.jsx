@@ -17,6 +17,16 @@ const MODE_HINTS={
  points:"كل زيارة بتضيف عدد نقاط، والمكافأة عند عدد نقاط معيّن.",
  discount:"خصم ثابت لكل الأعضاء، من غير أختام ولا جمع."
 };
+
+const TABS=[
+ {key:"card",label:"الكارت"},
+ {key:"rewards",label:"المكافآت"},
+ {key:"look",label:"الشكل"},
+ {key:"rules",label:"القواعد"},
+ {key:"referral",label:"الإحالات"},
+ {key:"notify",label:"الإشعارات"}
+];
+
 const MESSAGES={
  saved:"اتحفظ على الموقع، واتظبط على Google Wallet.",
  savedWalletPending:"اتحفظ على الموقع. تعذّر تحديث Google Wallet دلوقتي، جرّب تحفظ تاني بعد شوية.",
@@ -63,7 +73,7 @@ function Swatches({value,options,onPick}){
 export default function CardSettings({program,programs,onSaved,onBack,onNotify}){
  const [draft,setDraft]=useState({...program});
  const [saved,setSaved]=useState({...program});
- const [sheet,setSheet]=useState("");
+ const [tab,setTab]=useState("card");
  const [status,setStatus]=useState("");
  const [busy,setBusy]=useState(false);
  const [side,setSide]=useState("front");
@@ -81,6 +91,7 @@ export default function CardSettings({program,programs,onSaved,onBack,onNotify})
  const [tier,setTier]=useState({id:"",name:"",threshold:0,perk:""});
  const [tierStatus,setTierStatus]=useState("");
  const dirty=useMemo(()=>JSON.stringify(draft)!==JSON.stringify(saved)||staged>0,[draft,saved,staged]);
+ const tabIndex=Math.max(0,TABS.findIndex(item=>item.key===tab));
  const goal=Math.min(20,Math.max(1,Number(draft.goal)||5));
  const shownServices=services.filter(item=>item.active!==false);
  const shown=shownServices.find(item=>item.id===previewService)||shownServices[0]||null;
@@ -101,6 +112,7 @@ export default function CardSettings({program,programs,onSaved,onBack,onNotify})
    if(!response.ok)throw Error(body.error||"network");
    setSaved({...body.program});setDraft({...body.program});
    setServices(body.services||[]);setSavedServices(body.services||[]);setDeletedIds([]);setStaged(0);
+   setSvcStatus("");setCpStatus("");setTierStatus("");
    setStatus(body.walletSynced===false?"savedWalletPending":"saved");
    onSaved?.();
   }catch(error){setStatus(MESSAGES[error.message]?error.message:"network")}
@@ -222,22 +234,22 @@ export default function CardSettings({program,programs,onSaved,onBack,onNotify})
     </div>}
     {side==="front"?<div className="pass" style={{background:draft.color,color:draft.textColor}}>
      <div className="pass-top">
-      <button className="pass-logo" type="button" onClick={()=>setSheet("identity")}>
+      <button className="pass-logo" type="button" onClick={()=>setTab("card")}>
        {draft.logoUrl?<img src={draft.logoUrl} alt="لوجو المحل"/>:<span>+ لوجو</span>}
       </button>
-      <button className="pass-shop" type="button" onClick={()=>setSheet("identity")}>{draft.shopName||"اسم المحل"}</button>
-      <button className="pass-badge" type="button" onClick={()=>setSheet("stamps")}><small>{draft.rewardLabel||"المكافأة"}</small><b>CARD</b></button>
+      <button className="pass-shop" type="button" onClick={()=>setTab("card")}>{draft.shopName||"اسم المحل"}</button>
+      <button className="pass-badge" type="button" onClick={()=>setTab("card")}><small>{draft.rewardLabel||"المكافأة"}</small><b>CARD</b></button>
      </div>
-     {(draft.mode||"stamps")==="discount"?<button className="pass-band pass-discount" type="button" onClick={()=>setSheet("mode")}>
+     {(draft.mode||"stamps")==="discount"?<button className="pass-band pass-discount" type="button" onClick={()=>setTab("card")}>
       <b>{Number(draft.discount)||10}%</b>
       <span>خصم لكل الأعضاء</span>
-     </button>:<button className="pass-band" type="button" onClick={()=>setSheet("stamps")}>
+     </button>:<button className="pass-band" type="button" onClick={()=>setTab("card")}>
       <div className="pass-stamps rows">{stampRow}</div>
-      <div className="pass-scan" onClick={event=>{event.stopPropagation();setSheet("rules")}}><span>{draft.scanCaption||"امسح للختم"}</span><i>▣</i></div>
+      <div className="pass-scan" onClick={event=>{event.stopPropagation();setTab("rules")}}><span>{draft.scanCaption||"امسح للختم"}</span><i>▣</i></div>
      </button>}
      <div className="pass-bottom">
-      <button className="pass-reward" type="button" onClick={()=>setSheet("stamps")}><small>{draft.rewardLabel||"المكافأة"}</small><b>{passReward||"اسم المكافأة"}</b></button>
-      <button className="pass-count" type="button" onClick={()=>setSheet("stamps")}><small>{shown?shown.name:(draft.mode||"stamps")==="points"?"نقاط":draft.stampsLabel||"الأختام"}</small><b>{sample} / {passGoal}</b></button>
+      <button className="pass-reward" type="button" onClick={()=>setTab("card")}><small>{draft.rewardLabel||"المكافأة"}</small><b>{passReward||"اسم المكافأة"}</b></button>
+      <button className="pass-count" type="button" onClick={()=>setTab("card")}><small>{shown?shown.name:(draft.mode||"stamps")==="points"?"نقاط":draft.stampsLabel||"الأختام"}</small><b>{sample} / {passGoal}</b></button>
      </div>
      <div className="pass-qr"><img src="/api/loyalty?qr" alt="رمز QR" onError={event=>{event.currentTarget.style.display="none"}}/></div>
     </div>:<div className="pass pass-back" style={{background:draft.color,color:draft.textColor}}>
@@ -245,64 +257,27 @@ export default function CardSettings({program,programs,onSaved,onBack,onNotify})
      <div className="pass-back-row"><small>{draft.rewardLabel||"المكافأة"}</small><b>{draft.rewardText||"اسم المكافأة"}</b></div>
      <div className="pass-back-row"><small>المدة بين الزيارات</small><b>{cooldownLine}</b></div>
      {draft.offerText&&<p className="pass-back-offer">{draft.offerText}</p>}
-     <button className="pass-back-edit" type="button" onClick={()=>setSheet("rules")}>تعديل بيانات الضهر</button>
+     <button className="pass-back-edit" type="button" onClick={()=>setTab("rules")}>تعديل بيانات الضهر</button>
     </div>}
     <div className="preview-actions">
-     <button type="button" className="preview-btn" onClick={()=>setSheet("notify")}><i className="ico"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 1 0-12 0c0 6-2 7-2 7h16s-2-1-2-7"/><path d="M13.7 20a2 2 0 0 1-3.4 0"/></svg></i>الإشعارات</button>
+     <button type="button" className="preview-btn" onClick={()=>setTab("notify")}><i className="ico"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 1 0-12 0c0 6-2 7-2 7h16s-2-1-2-7"/><path d="M13.7 20a2 2 0 0 1-3.4 0"/></svg></i>الإشعارات</button>
      <button type="button" className="preview-btn" onClick={()=>setSide(side==="front"?"back":"front")}><i className="ico"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M3 21v-5h5"/><path d="M21 3v5h-5"/></svg></i>{side==="front"?"ضهور الكارت":"وش الكارت"}</button>
-     <button type="button" className="preview-btn" onClick={()=>setSheet("colors")}><i className="ico"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="9.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="14.5" cy="8.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="16" cy="13.5" r="1.2" fill="currentColor" stroke="none"/><path d="M12 21a3 3 0 0 1 0-6 2.5 2.5 0 0 0 0-5"/></svg></i>الألوان</button>
+     <button type="button" className="preview-btn" onClick={()=>setTab("look")}><i className="ico"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="9.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="14.5" cy="8.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="16" cy="13.5" r="1.2" fill="currentColor" stroke="none"/><path d="M12 21a3 3 0 0 1 0-6 2.5 2.5 0 0 0 0-5"/></svg></i>الألوان</button>
     </div>
     <div className="preview-more">
      <h4>مميزات إضافية</h4>
-     <div className="more-row"><span>قسائم وعروض</span><em>قريبًا</em></div>
-     <div className="more-row"><span>مستويات العملاء</span><em>قريبًا</em></div>
-     <div className="more-row"><span>هات صاحبك واكسب</span><em>قريبًا</em></div>
+     <button type="button" className="more-row" onClick={()=>setTab("rewards")}><span>قسائم وعروض</span><em>{coupons.length?coupons.length+" كوبون":"افتح"}</em></button>
+     <button type="button" className="more-row" onClick={()=>setTab("rewards")}><span>مستويات العملاء</span><em>{tiers.length?tiers.length+" مستوى":"افتح"}</em></button>
+     <button type="button" className="more-row" onClick={()=>setTab("referral")}><span>هات صاحبك واكسب</span><em>{REFERRAL_LABELS[draft.referralReward||"none"]}</em></button>
      <div className="more-row"><span>QR على الفاتورة</span><em>قريبًا</em></div>
     </div>
    </div>
 
    <div className="editor-fields">
-    <button className="group" type="button" onClick={()=>setSheet("identity")}>
-     <span><b>الهوية</b><small>اسم المحل واللوجو</small></span><em>{draft.shopName||"بدون اسم"}</em>
-    </button>
-    <button className="group" type="button" onClick={()=>setSheet("colors")}>
-     <span><b>الألوان</b><small>لون الكارت ولون الكلام</small></span><em><i className="chip" style={{background:draft.color}}/><i className="chip" style={{background:draft.textColor}}/></em>
-    </button>
-    <button className="group" type="button" onClick={()=>setSheet("mode")}>
-     <span><b>نوع الكارت</b><small>أختام، نقاط، أو خصم لكل الأعضاء</small></span><em>{MODE_LABELS[draft.mode||"stamps"]}</em>
-    </button>
-    <button className="group" type="button" onClick={()=>setSheet("stamps")}>
-     <span><b>الأختام والمكافأة</b><small>عدد الأختام وشكلها واسم المكافأة</small></span><em>{goal} ختم · {draft.rewardText||"بدون مكافأة"}</em>
-    </button>
-    <button className="group" type="button" onClick={()=>setSheet("rules")}>
-     <span><b>القواعد والنصوص</b><small>المدة بين الزيارات والعرض والنصوص</small></span><em>{cooldownLine}</em>
-    </button>
-    <button className="group" type="button" onClick={()=>setSheet("services")}>
-     <span><b>الخدمات</b><small>كل خدمة بختمها ومكافأتها</small></span><em>{shownServices.length?shownServices.length+" خدمة":"خدمة واحدة"}</em>
-    </button>
-    <button className="group" type="button" onClick={()=>setSheet("coupons")}>
-     <span><b>الكوبونات</b><small>عروض العميل بيستلمها ويستخدمها مرة واحدة</small></span><em>{coupons.length?coupons.length+" كوبون":"مفيش"}</em>
-    </button>
-    <button className="group" type="button" onClick={()=>setSheet("referral")}>
-     <span><b>الإحالات</b><small>كود دعوة لكل عميل ومكافأة للي بيجيب صاحبه</small></span><em>{REFERRAL_LABELS[draft.referralReward||"none"]}</em>
-    </button>
-    <button className="group" type="button" onClick={()=>setSheet("tiers")}>
-     <span><b>مستويات العملاء</b><small>مستويات بعدد الزيارات وكل مستوى بميزته</small></span><em>{tiers.length?tiers.length+" مستوى":"مفيش"}</em>
-    </button>
-    <button className="group" type="button" onClick={()=>setSheet("notify")}>
-     <span><b>الإشعارات</b><small>ابعت عرض لحاملي الكارت</small></span><em>عرض</em>
-    </button>
-    {dirty&&<div className="save-bar">
-     <span>فيه تعديلات مش متحفظة</span>
-     <div><button className="link" type="button" onClick={()=>{setDraft({...saved});setServices([...savedServices]);setDeletedIds([]);setStaged(0);setStatus("");setSvcStatus("")}}>تجاهل</button>
-     <button className="primary" type="button" disabled={busy} onClick={save}>{busy?"جاري الحفظ…":"حفظ التعديلات"}</button></div>
-    </div>}
-    {status&&<aside role="status" className="save-status">{MESSAGES[status]||status}</aside>}
-    <p className="editor-note">التعديل بيخص البيزنس ده لوحده، ومش بيغيّر كروت أي بيزنس تاني.</p>
-   </div>
-  </div>
-
-  {sheet==="identity"&&<Sheet title="الهوية" helper="اسم المحل واللوجو اللي بيظهروا على الكارت." onClose={()=>setSheet("")}>
+    <div className="tab-strip" role="tablist" aria-label="أقسام الكارت">
+     {TABS.map((item,index)=><button key={item.key} type="button" role="tab" aria-selected={tab===item.key} className={"tab-pill"+(tab===item.key?" active":"")} onClick={()=>setTab(item.key)}><i>{index+1}</i><span>{item.label}</span></button>)}
+    </div>
+  {tab==="card"&&<div className="tab-panel"><div className="tab-head"><h2>الهوية</h2><p>اسم المحل واللوجو اللي بيظهروا على الكارت.</p></div>
    <Field label="اسم المحل" hint="الاسم اللي العميل بيشوفه على الكارت وفي Google Wallet.">
     <input value={draft.shopName} maxLength={60} onChange={event=>set("shopName",event.target.value)}/>
    </Field>
@@ -326,9 +301,9 @@ export default function CardSettings({program,programs,onSaved,onBack,onNotify})
      <button type="button" className="chip-btn" onClick={()=>set("wideLogoUrl","")}>من غير لوجو</button>
     </div>
    </Field>
-  </Sheet>}
+  </div>}
 
-  {sheet==="colors"&&<Sheet title="الألوان" helper="لون الكارت ولون الكلام، والتغيير بيظهر في المعاينة على طول." onClose={()=>setSheet("")}>
+  {tab==="look"&&<div className="tab-panel"><div className="tab-head"><h2>الألوان</h2><p>لون الكارت ولون الكلام، والتغيير بيظهر في المعاينة على طول.</p></div>
    <Field label="لون الكارت" hint="خلفية الكارت في الموقع وفي Google Wallet.">
     <Swatches value={draft.color} options={COLOR_PRESETS} onPick={color=>set("color",color)}/>
     <input dir="ltr" value={draft.color} maxLength={7} onChange={event=>set("color",event.target.value)}/>
@@ -337,9 +312,9 @@ export default function CardSettings({program,programs,onSaved,onBack,onNotify})
     <Swatches value={draft.textColor} options={TEXT_PRESETS} onPick={color=>set("textColor",color)}/>
     <input dir="ltr" value={draft.textColor} maxLength={7} onChange={event=>set("textColor",event.target.value)}/>
    </Field>
-  </Sheet>}
+  </div>}
 
-  {sheet==="mode"&&<Sheet title="نوع الكارت" helper="تغيير النوع بيغيّر شكل الكارت على تليفون العميل وطريقة جمع المكافأة." onClose={()=>setSheet("")}>
+  {tab==="card"&&<div className="tab-panel"><div className="tab-head"><h2>نوع الكارت</h2><p>تغيير النوع بيغيّر شكل الكارت على تليفون العميل وطريقة جمع المكافأة.</p></div>
    <Field label="اختار النوع" hint="الأختام: زيارة = ختم. النقاط: كل زيارة بتضيف عدد نقاط. الخصم: العضو بياخد نسبة خصم من غير ما يجمع حاجة.">
     <div className="mode-options">{MODE_KEYS.map(key=>
      <button key={key} type="button" className={"mode-option"+((draft.mode||"stamps")===key?" active":"")} onClick={()=>set("mode",key)}>
@@ -367,9 +342,9 @@ export default function CardSettings({program,programs,onSaved,onBack,onNotify})
    {(draft.mode||"stamps")==="discount"&&<Field label="نسبة الخصم لكل الأعضاء" hint="كل من يفتح كارت بياخد النسبة دي على كل زيارة، ومفيش أختام تتجمع.">
     <input type="number" min="1" max="100" value={draft.discount} onChange={event=>set("discount",Number(event.target.value))}/>
    </Field>}
-  </Sheet>}
+  </div>}
 
-  {sheet==="stamps"&&<Sheet title="الأختام والمكافأة" helper="عدد الأختام وشكلها واسم المكافأة اللي العميل بياخدها." onClose={()=>setSheet("")}>
+  {tab==="card"&&<div className="tab-panel"><div className="tab-head"><h2>الأختام والمكافأة</h2><p>عدد الأختام وشكلها واسم المكافأة اللي العميل بياخدها.</p></div>
    <Field label="عدد الأختام" hint="عدد الزيارات اللي بتكمل الكارت. من 1 لـ 20.">
     <div className="stepper">
      <button type="button" onClick={()=>set("goal",Math.max(1,goal-1))}>−</button>
@@ -407,9 +382,9 @@ export default function CardSettings({program,programs,onSaved,onBack,onNotify})
       <button key={count} type="button" className={"chip-btn"+((Number(draft.stampsPerRow)||0)===count?" active":"")} onClick={()=>set("stampsPerRow",count)}>{count?count:"تلقائي"}</button>)}
     </div>
    </Field>
-  </Sheet>}
+  </div>}
 
-  {sheet==="rules"&&<Sheet title="القواعد والنصوص" helper="المدة بين الزيارات، صلاحية الكارت، والنصوص اللي بتظهر على الكارت." onClose={()=>setSheet("")}>
+  {tab==="rules"&&<div className="tab-panel"><div className="tab-head"><h2>القواعد والنصوص</h2><p>المدة بين الزيارات، صلاحية الكارت، والنصوص اللي بتظهر على الكارت.</p></div>
    <Field label="المدة بين الزيارات" hint={cooldownLine+" — الكاشير مش هيقدر يضيف ختم قبل ما المدة تخلص."}>
     <div className="stepper">
      <button type="button" onClick={()=>set("cooldownHours",Math.max(1,(Number(draft.cooldownHours)||24)-1))}>−</button>
@@ -435,9 +410,9 @@ export default function CardSettings({program,programs,onSaved,onBack,onNotify})
    <Field label="عنوان سطر العرض في Wallet" hint="عنوان سطر العرض في Google Wallet.">
     <input value={draft.offerLabel} maxLength={24} onChange={event=>set("offerLabel",event.target.value)}/>
    </Field>
-  </Sheet>}
+  </div>}
 
-  {sheet==="services"&&<Sheet title="الخدمات" helper="كل خدمة بتاخد أختامها لوحدها، وعميل واحد ممكن يجمع في أكتر من خدمة." onClose={()=>setSheet("")}>
+  {tab==="rewards"&&<div className="tab-panel"><div className="tab-head"><h2>الخدمات</h2><p>كل خدمة بتاخد أختامها لوحدها، وعميل واحد ممكن يجمع في أكتر من خدمة.</p></div>
    {services.length===0&&<p className="editor-note">مفيش خدمات متسجلة. الكارت شغال بالأختام العادية لحد ما تضيف خدمة.</p>}
    {services.map(item=><div key={item.id} className={"svc-row"+(item.active?"":" off")}>
     <div className="svc-row-main"><b>{item.name}</b><small>{item.goal||goal} ختم · {item.rewardText||draft.rewardText||"بدون مكافأة"}{item.active?"":" · مقفولة"}</small></div>
@@ -461,9 +436,9 @@ export default function CardSettings({program,programs,onSaved,onBack,onNotify})
     <button type="button" className="primary" disabled={busy} onClick={saveService}>{svc.id?"حفظ الخدمة":"إضافة الخدمة"}</button>
    </div>
    {svcStatus&&<aside role="status" className="save-status">{MESSAGES[svcStatus]||svcStatus}</aside>}
-  </Sheet>}
+  </div>}
 
-  {sheet==="tiers"&&<Sheet title="مستويات العملاء" helper="كل مستوى بيتفتح بعد عدد زيارات، وبيبان على كارت العميل وفي قايمة العملاء." onClose={()=>setSheet("")}>
+  {tab==="rewards"&&<div className="tab-panel"><div className="tab-head"><h2>مستويات العملاء</h2><p>كل مستوى بيتفتح بعد عدد زيارات، وبيبان على كارت العميل وفي قايمة العملاء.</p></div>
    {tiers.length===0&&<p className="editor-note">مفيش مستويات لسه. ضيف أول مستوى من تحت.</p>}
    {tiers.map(item=><div key={item.id} className="svc-row">
     <div className="svc-row-main"><b>{item.name}</b><small>بعد {item.threshold} زيارة{item.perk?" · "+item.perk:""}</small></div>
@@ -487,9 +462,9 @@ export default function CardSettings({program,programs,onSaved,onBack,onNotify})
    </div>
    {tierStatus&&<aside role="status" className="save-status">{MESSAGES[tierStatus]||tierStatus}</aside>}
    <p className="editor-note">المستويات بعدد الزيارات. مفيش مستويات بالمبلغ لأن الاستقبال مش بيسجل قيمة الفاتورة.</p>
-  </Sheet>}
+  </div>}
 
-  {sheet==="referral"&&<Sheet title="الإحالات" helper="كل عميل بياخد كود دعوة من كارت. اللي ينضم بالكود بيتسجل تحت اسمه، وهو بياخد المكافأة اللي تحددها." onClose={()=>setSheet("")}>
+  {tab==="referral"&&<div className="tab-panel"><div className="tab-head"><h2>الإحالات</h2><p>كل عميل بياخد كود دعوة من كارت. اللي ينضم بالكود بيتسجل تحت اسمه، وهو بياخد المكافأة اللي تحددها.</p></div>
    <Field label="مكافأة الدعوة" hint="اللي العميل بياخده لما صاحب جديد ينضم بكوده.">
     <div className="chips-row">{Object.entries(REFERRAL_LABELS).map(([key,label])=>
      <button key={key} type="button" className={"chip-btn"+((draft.referralReward||"none")===key?" active":"")} onClick={()=>set("referralReward",key)}>{label}</button>)}
@@ -509,9 +484,9 @@ export default function CardSettings({program,programs,onSaved,onBack,onNotify})
     </select>
     {coupons.length===0&&<span className="field-hint">مفيش كوبونات لسه. اعمل كوبون من شاشة الكوبونات الأول.</span>}
    </Field>}
-  </Sheet>}
+  </div>}
 
-  {sheet==="coupons"&&<Sheet title="الكوبونات" helper="الكوبون بيظهر على كارت العميل، يستلمه بكود، والاستقبال بيستخدمه مرة واحدة." onClose={()=>setSheet("")}>
+  {tab==="rewards"&&<div className="tab-panel"><div className="tab-head"><h2>الكوبونات</h2><p>الكوبون بيظهر على كارت العميل، يستلمه بكود، والاستقبال بيستخدمه مرة واحدة.</p></div>
    {coupons.length===0&&<p className="editor-note">مفيش كوبونات لسه. ضيف أول كوبون من تحت.</p>}
    {coupons.map(item=><div key={item.id} className={"svc-row"+(item.active?"":" off")}>
     <div className="svc-row-main"><b>{item.name}</b><small>{couponLine(item)} · {item.claimed} استلموه · {item.redeemed} استخدموه</small></div>
@@ -547,10 +522,21 @@ export default function CardSettings({program,programs,onSaved,onBack,onNotify})
     <button type="button" className="primary" disabled={busy} onClick={saveCoupon}>{cp.id?"حفظ الكوبون":"إضافة الكوبون"}</button>
    </div>
    {cpStatus&&<aside role="status" className="save-status">{MESSAGES[cpStatus]||cpStatus}</aside>}
-  </Sheet>}
+  </div>}
 
-  {sheet==="notify"&&<Sheet title="الإشعارات" helper="ابعت عرض مؤقت لكل حاملي الكارت على Google Wallet." onClose={()=>setSheet("")}>
-   {onNotify?<button className="primary" type="button" onClick={()=>{setSheet("");onNotify()}}>افتح شاشة إرسال العرض</button>:<p>الإشعارات بتتبعت من شاشة الاستقبال.</p>}
-  </Sheet>}
+  {tab==="notify"&&<div className="tab-panel"><div className="tab-head"><h2>الإشعارات</h2><p>ابعت عرض مؤقت لكل حاملي الكارت على Google Wallet.</p></div>
+   {onNotify?<button className="primary" type="button" onClick={()=>onNotify()}>افتح شاشة إرسال العرض</button>:<p>الإشعارات بتتبعت من شاشة الاستقبال.</p>}
+  </div>}
+    {dirty&&<div className="save-hint"><span>فيه تعديلات مش متحفظة</span><button className="link" type="button" onClick={()=>{setDraft({...saved});setServices([...savedServices]);setDeletedIds([]);setStaged(0);setStatus("");setSvcStatus("")}}>تجاهل</button></div>}
+    {status&&<aside role="status" className="save-status">{MESSAGES[status]||status}</aside>}
+    <div className="editor-bottom">
+     <button className="link" type="button" disabled={tabIndex===0} onClick={()=>setTab(TABS[Math.max(0,tabIndex-1)].key)}>السابق</button>
+     <button className="primary" type="button" disabled={busy||!dirty} onClick={save}>{busy?"جاري الحفظ…":"حفظ التعديلات"}</button>
+     <button className="link" type="button" disabled={tabIndex===TABS.length-1} onClick={()=>setTab(TABS[Math.min(TABS.length-1,tabIndex+1)].key)}>التالي</button>
+    </div>
+    <p className="editor-note">التعديل بيخص البيزنس ده لوحده، ومش بيغيّر كروت أي بيزنس تاني.</p>
+   </div>
+  </div>
+
  </div>;
 }
