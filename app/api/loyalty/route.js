@@ -114,7 +114,7 @@ async function state(req,program){
   setupOpen:!(await ownerAccount(env,program.id)),
   programName:program.name,
   platform:{name:platformName(env)},
-  build:"tenancy-6"
+  build:"tenancy-7"
  };
  if(isStaff){
   body.program=programForStaff(program);
@@ -323,7 +323,7 @@ export async function POST(req){
       await db.prepare("UPDATE programs SET google_class_id=? WHERE id=?").bind(walletClass.classId,created.program.id).run();
     }
   }catch{}
-  return json({ok:true,programId:created.program.id,slug:created.slug,walletClass:walletClass?.ok?{ready:true,review:"pending",classId:walletClass.classId,created:walletClass.created}:{ready:false,reason:walletClass?.reason||"unknown"},platform:{name:platformName(env)}});
+  return json({ok:true,programId:created.program.id,slug:created.slug,walletClass:walletClass?.ok?{ready:true,review:"pending",classId:walletClass.classId,created:walletClass.created}:{ready:false,reason:walletClass?.reason||"unknown",detail:String(walletClass?.detail||"").slice(0,240),status:walletClass?.status||0},platform:{name:platformName(env)}});
  }
  if(b.action==="register"){
   const name=String(b.name||"").trim(), phone=String(b.phone||"").replace(/[\s()-]/g,"").replace(/^\+20/,"0").replace(/^0020/,"0");
@@ -466,7 +466,7 @@ export async function POST(req){
  if(b.action==="businessClose"){
   // Closing a business takes its public page off the platform. Nothing is
   // deleted, so it can be reopened by support if it was a mistake.
-  if(!(owner||person?.role==="owner"))return fail("forbidden",403);
+  if(!(await manager(req,program)))return fail("forbidden",403);
   await db.prepare("UPDATE programs SET active=0 WHERE id=?").bind(program.id).run();
   return json({ok:true,closed:true},200,session(PIN_COOKIE,"",0));
  }
