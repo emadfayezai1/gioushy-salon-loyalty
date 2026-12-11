@@ -62,8 +62,22 @@ export default function CardSettings({program,programs,onSaved,onBack,onNotify})
   finally{setBusy(false)}
  }
 
- const stampRow=Array.from({length:goal},(_,index)=>
-  <span key={index} className={index<sample?"earned":""}>{index<sample?draft.stampFilled:draft.stampEmpty}</span>);
+ const rowCounts=(()=>{
+  let perRow=Number(draft.stampsPerRow)||0;
+  if(!perRow)perRow=draft.cardLayout==="two-rows"?Math.ceil(goal/2):goal;
+  const out=[];
+  for(let left=goal;left>0;left-=perRow)out.push(Math.min(perRow,left));
+  return out;
+ })();
+ const stampRow=(()=>{
+  let index=0;
+  return rowCounts.map((count,rowIndex)=><div className="pass-stamp-row" key={rowIndex} style={{gridTemplateColumns:"repeat("+count+",1fr)"}}>
+   {Array.from({length:count},()=>{
+    const at=index++;
+    return <span key={at} className={at<sample?"earned":""}>{at<sample?draft.stampFilled:draft.stampEmpty}</span>;
+   })}
+  </div>);
+ })();
 
  return <div className="editor">
   <div className="editor-head">
@@ -91,7 +105,7 @@ export default function CardSettings({program,programs,onSaved,onBack,onNotify})
       <button className="pass-badge" type="button" onClick={()=>setSheet("stamps")}><small>{draft.rewardLabel||"المكافأة"}</small><b>CARD</b></button>
      </div>
      <button className="pass-band" type="button" onClick={()=>setSheet("stamps")}>
-      <div className={"pass-stamps"+(draft.cardLayout==="two-rows"?" two-rows":"")}>{stampRow}</div>
+      <div className="pass-stamps rows">{stampRow}</div>
       <div className="pass-scan" onClick={event=>{event.stopPropagation();setSheet("rules")}}><span>{draft.scanCaption||"امسح للختم"}</span><i>▣</i></div>
      </button>
      <div className="pass-bottom">
@@ -213,6 +227,12 @@ export default function CardSettings({program,programs,onSaved,onBack,onNotify})
     <div className="chips-row">
      <button type="button" className={"chip-btn"+(draft.cardLayout!=="two-rows"?" active":"")} onClick={()=>set("cardLayout","row")}>مجموعة واحدة</button>
      <button type="button" className={"chip-btn"+(draft.cardLayout==="two-rows"?" active":"")} onClick={()=>set("cardLayout","two-rows")}>مجموعتان</button>
+    </div>
+   </Field>
+   <Field label="عدد الأختام في الصف" hint="سيبها تلقائي، أو حدد من ٢ لـ ٦ أختام في الصف عشان تتقسم على صفوف.">
+    <div className="chips-row">
+     {[0,2,3,4,5,6].map(count=>
+      <button key={count} type="button" className={"chip-btn"+((Number(draft.stampsPerRow)||0)===count?" active":"")} onClick={()=>set("stampsPerRow",count)}>{count?count:"تلقائي"}</button>)}
     </div>
    </Field>
   </Sheet>}
