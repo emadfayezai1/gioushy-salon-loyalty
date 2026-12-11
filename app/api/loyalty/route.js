@@ -126,8 +126,9 @@ async function state(req,program){
   appleUpdates:appleUpdatesReady(env),
   setupOpen:!(await ownerAccount(env,program.id)),
   programName:program.name,
+  slug:program.slug,
   platform:{name:platformName(env)},
-  build:"tenancy-13"
+  build:"tenancy-14"
  };
  if(isStaff){
   body.program=programForStaff(program);
@@ -631,4 +632,4 @@ export async function POST(req){
   return json({notice:"redeemed",record,walletSynced});
  }
  return fail("details");
-}
+   }
