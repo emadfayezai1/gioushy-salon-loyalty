@@ -86,6 +86,17 @@ async function manager(req,program){
  return person?.role==="owner";
 }
 
+// One-time owner setup. The token is never stored in the repo or the database:
+// it is the OWNER_SETUP_TOKEN secret when one is set, otherwise it is derived
+// from STAFF_KEY, so rotating STAFF_KEY kills every old setup link.
+async function setupToken(env,programId){
+ const explicit=String(env.OWNER_SETUP_TOKEN||"");
+ if(explicit)return explicit;
+ const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(String(env.STAFF_KEY||"owner-setup")),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+ const sig=await crypto.subtle.sign("HMAC",key,new TextEncoder().encode("owner-setup:"+programId));
+ return [...new Uint8Array(sig)].map(b=>b.toString(16).padStart(2,"0")).join("").slice(0,32);
+}
+
 async function state(req,program){
  const policy=policyFromProgram(program);
  const owner=staff(req);
@@ -106,7 +117,8 @@ async function state(req,program){
   staffRole:owner?"owner":person?.role||"",
   wallet:walletReady(),
   googleWallet:googleWalletReady(env),
-  appleUpdates:appleUpdatesReady(env)
+  appleUpdates:appleUpdatesReady(env),
+  setupOpen:!(await ownerAccount(env,program.id))
  };
  if(isStaff){
   body.program=programForStaff(program);
@@ -189,6 +201,20 @@ export async function POST(req){
  if(req.headers.get("origin")!==new URL(req.url).origin || !req.headers.get("content-type")?.startsWith("application/json"))return json({},403);
  const b=await req.json(), db=database(env), now=Date.now(), fail=(error,status=400)=>json({error},status);
  const program=await resolveProgram(env,b.programId);
+ if(b.action==="ownerSetup"){
+  // Closed for good once an owner exists, whatever token is presented.
+  if(await ownerAccount(env,program.id))return fail("ownerExists",409);
+  const expected=await setupToken(env,program.id);
+  if(!expected||String(b.token||"")!==expected)return fail("forbidden",403);
+  const email=String(b.email||"").trim().toLowerCase();
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return fail("details");
+  if(String(b.password||"").length<8)return fail("weakPassword");
+  const saved=await saveOwnerAccount(env,program.id,{name:"صاحب المحل",email,password:String(b.password)});
+  if(saved.error)return fail(saved.error,saved.error==="emailTaken"?409:400);
+  const login=await loginOwner(env,email,String(b.password));
+  if(login.error)return fail("details",400);
+  return json({ok:true,staffName:login.staff.name,staffRole:"owner",programId:program.id},200,session(PIN_COOKIE,login.token,28800));
+ }
  if(b.action==="staff"){
   if(!env.STAFF_KEY||b.key!==env.STAFF_KEY)return fail("auth",403);
   return json({ok:true},200,session("salon_staff",env.STAFF_KEY,28800));
