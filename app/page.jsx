@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useState} from "react";
 import CardScanner from "./card-scanner";
+import CardSettings from "./card-settings";
 const messages={
  offerSent:["جوجل قبِل إشعار العرض.","Google accepted the offer notification."],
  offerLimit:["جوجل وقف الإرسال بسبب حد الإشعارات. جرّب لاحقًا.","Google’s notification limit was reached. Try later."],
@@ -62,11 +63,13 @@ export default function Home(){
    if(result.notice)N(result.notice);
   });
  }
- const reward=data.discount===100?t("خدمة مجانية","A complimentary service"):t("خصم "+data.discount+"٪",data.discount+"% off");
+ const cooldownHours=Number(data.cooldownHours)||24;
+ const cooldown=t(cooldownHours===24?"زيارة واحدة كل يوم":"زيارة واحدة كل "+cooldownHours+" ساعة",cooldownHours===24?"One visit every day":"One visit every "+cooldownHours+" hours");
+ const reward=data.rewardText||(data.discount===100?t("خدمة مجانية","A complimentary service"):t("خصم "+data.discount+"٪",data.discount+"% off"));
  const input=(label,key,props={})=><label>{label}<input name={key} required {...props}/></label>;
  const submit=(a,b)=><button className="primary" disabled={busy||!loaded}>{t(a,b)}</button>;
  return <><header><img src="/gioushy.png" alt="Gioushy Beauty Salon"/><button className="lang" onClick={()=>{E(!en);localStorage.setItem("lang",en?"ar":"en")}}>{en?"العربية":"English"}</button></header><main>
- {mode!=="admin"?<><h1>{t("كارت الولاء","Loyalty card")}</h1><div className="membership"><svg className="wave" viewBox="0 0 500 220" preserveAspectRatio="none" aria-hidden="true">{Array.from({length:38},(_,i)=><path key={i} d={'M '+(165+i*3)+' -20 C '+(400+i*1.7)+' 100 '+(160+i*3)+' 150 '+(370+i*4)+' 245'}/>)}</svg><div className="cardbrand">GIOUSHY <small>BEAUTY SALON</small></div><div className="cardbase"><div className="cardidentity"><span>{m?m.name:t("بطاقة العضوية","Membership card")}</span><span dir="ltr">{m?m.id:"LOYALTY"}</span></div>{m&&<div className="member-qr-wrap"><img className="member-qr" src="/api/loyalty?memberQr" alt={t("رمز QR الخاص بكارت عضويتك","Your loyalty card QR code")}/><small>{t("امسحيه عند الاستقبال","Scan at reception")}</small></div>}</div></div>
+ {mode==="settings"?null:mode!=="admin"?<><h1>{t("كارت الولاء","Loyalty card")}</h1><div className="membership"><svg className="wave" viewBox="0 0 500 220" preserveAspectRatio="none" aria-hidden="true">{Array.from({length:38},(_,i)=><path key={i} d={'M '+(165+i*3)+' -20 C '+(400+i*1.7)+' 100 '+(160+i*3)+' 150 '+(370+i*4)+' 245'}/>)}</svg><div className="cardbrand">GIOUSHY <small>BEAUTY SALON</small></div><div className="cardbase"><div className="cardidentity"><span>{m?m.name:t("بطاقة العضوية","Membership card")}</span><span dir="ltr">{m?m.id:"LOYALTY"}</span></div>{m&&<div className="member-qr-wrap"><img className="member-qr" src="/api/loyalty?memberQr" alt={t("رمز QR الخاص بكارت عضويتك","Your loyalty card QR code")}/><small>{t("امسحيه عند الاستقبال","Scan at reception")}</small></div>}</div></div>
  {m&&<div className="wallet" style={{display:"block",textAlign:"center"}}>{data.googleWallet?<a style={{display:"block"}} href="/api/google-wallet">Add to Google Wallet</a>:<div className="wallet-pending"><button className="primary" disabled>{t("إضافة إلى Google Wallet","Add to Google Wallet")}</button><small>{t("جاهز للإضافة بعد تفعيل Google Wallet","Ready after Google Wallet activation")}</small></div>}</div>}
  <section className="progress"><div className="row"><h2>{t("رصيد الزيارات","Visit balance")}</h2><b>{count} / {goal}</b></div><div className="stamps">{Array.from({length:goal},(_,i)=><span className={i<count?"filled":""} key={i}>{i<count?"✓":i+1}</span>)}<span className="gift">✧</span></div><strong>{reward}</strong>{data.offerText&&<p>{data.offerText}</p>}<p>{t("بعد "+goal+" زيارات، اختار براشينج للشعر أو باديكير في الزيارة التالية.","After "+goal+" visits, choose hair brushing or a pedicure on your next visit.")}</p></section>
  {notice&&<aside role="status">{messages[notice]?.[+en]}</aside>}
@@ -74,7 +77,8 @@ export default function Home(){
 
  {recovery&&<aside>{t("احتفظ بالكود ده عشان تفتح كارتك على جهاز تاني.","Save this code to open your card on another device.")}<code>{recovery}</code></aside>}
  <div className="wallet"><strong>Apple Wallet</strong>{data.wallet&&m?<a href="/api/wallet">{t("إضافة إلى Apple Wallet","Add to Apple Wallet")}</a>:<span>{data.wallet?t("افتح كارتك للإضافة","Join to add"):t("في انتظار التفعيل","Pending activation")}</span>}</div></>:<>
- <h1>{t("إدارة الصالون","Salon desk")}</h1>{notice&&<aside role="status">{messages[notice]?.[+en]}</aside>}
+ <h1>{t("إدارة الصالون","Salon desk")}</h1>
+ <section className="desk-hero"><div><strong>شكل الكارت</strong><p>{t("عدّل اللوجو والاسم والألوان والأختام من مكان واحد.","Edit the logo, name, colours and stamps in one place.")}</p></div><button className="primary" disabled={!data.staff} onClick={()=>M("settings")}>تعديل الكارت</button></section>{notice&&<aside role="status">{messages[notice]?.[+en]}</aside>}
  {walletWarning&&<aside role="status">{t("اتحفظ على الموقع. تعذّر تحديث Google Wallet الآن.","Saved on the site. Google Wallet could not be updated.")}</aside>}{!data.staff?<section><form onSubmit={form(async f=>{await post({action:"staff",...f});await refresh()})}>{input(t("كلمة مرور الاستقبال","Reception password"),"key",{type:"password"})}{submit("دخول","Sign in")}</form></section>:<>
  <section>
  <h2>{t("تسجيل الزيارة وصرف المكافأة","Check-in and rewards")}</h2>
@@ -84,16 +88,16 @@ export default function Home(){
  <form onSubmit={form(async f=>{Q(null);Q((await post({action:"lookup",...f})).record)})}>
  {input(t("كود العضوية","Member number"),"id",{value:code,onChange:e=>{C(e.target.value);Q(null)},dir:"ltr"})}{submit("عرض الكارت","Find card")}
  </form>
- {record&&<form onSubmit={form(async f=>{const r=await post({action:"redeem",id:record.id,last:record.last,goal,discount:data.discount,...f});Q(r.record);N(r.notice);W(r.walletSynced===false)})}>
+ {record&&<form onSubmit={form(async f=>{const r=await post({action:"redeem",id:record.id,last:record.last,...f});Q(r.record);N(r.notice);W(r.walletSynced===false)})}>
  <strong>{record.name} · {record.stamps}/{goal}</strong>
  <p>{record.stamps>=goal?t("المكافأة مفتوحة","Reward unlocked"):t("المكافأة لسه مش مكتملة","Reward still locked")}</p>
  {record.stamps>=goal&&<><p>{reward}</p><label>{t("الخدمة","Service")}<select name="service"><option value="hair">{t("براشينج للشعر","Hair brushing")}</option><option value="pedi">{t("باديكير","Pedicure")}</option></select></label>
- {record.last+86400000<=Date.now()?submit("تأكيد استخدام المكافأة","Confirm redemption"):<p>{t("الصرف متاح بعد مرور ٢٤ ساعة على آخر زيارة.","Redemption opens 24 hours after the last visit.")}</p>}</>}
+ {record.last+(data.cooldownMs||86400000)<=Date.now()?submit("تأكيد استخدام المكافأة","Confirm redemption"):<p>{t("الصرف متاح بعد "+cooldown+" من آخر زيارة.","Redemption opens after "+cooldown+" from the last visit.")}</p>}</>}
  </form>}
  </section>
  <section><h2>{t("تنزيل البيانات","Download data")}</h2><p>{t("نزّل ملف CSV لفتحه في Excel.","Download a CSV file for Excel.")}</p><a className="link" href="/api/loyalty?export=members" download>{t("تنزيل بيانات العملاء","Download members")}</a><br/><a className="link" href="/api/loyalty?export=rewards" download>{t("تنزيل سجل المكافآت","Download reward history")}</a></section>
  <section><h2>{t("كود الترابيزة","Table QR")}</h2><p>{t("امسحه أول مرة عشان تسجّل عضويتك.","Scan to register your membership for the first time.")}</p><img className="qr" src="/api/loyalty?qr" alt="Table QR"/><button className="link" onClick={()=>window.print()}>{t("طباعة QR","Print QR")}</button></section>
- <section><h2>{t("إعدادات العرض","Offer settings")}</h2><p>{t("التعديل يطبق على الكروت الحالية. الأختام المسجلة بتفضل محفوظة.","Changes apply to existing cards. Recorded stamps are retained.")}</p><form onSubmit={form(async f=>{const result=await post({action:"policy",goal:+f.goal,discount:+f.discount,offerText:f.offerText});W(result.walletSynced===false);await refresh();N("saved");Q(null)})}>{input(t("الزيارات المطلوبة","Required visits"),"goal",{type:"number",min:1,max:20,defaultValue:goal})}{input(t("نسبة الخصم ٪","Discount %"),"discount",{type:"number",min:1,max:100,defaultValue:data.discount})}{input(t("نص العرض الحالي","Current offer text"),"offerText",{maxLength:200,required:false,defaultValue:data.offerText||""})}{submit("حفظ العرض","Save offer")}</form></section><section>
+ <section><h2>{t("إعدادات العرض","Offer settings")}</h2><p>{t("التعديل يطبق على الكروت الحالية. الأختام المسجلة بتفضل محفوظة.","Changes apply to existing cards. Recorded stamps are retained.")}</p><form onSubmit={form(async f=>{const result=await post({action:"policy",goal:+f.goal,discount:+f.discount,offerText:f.offerText});W(result.walletSynced===false);await refresh();N("saved");Q(null)})}>{input(t("الأختام المطلوبة","Stamps needed"),"goal",{type:"number",min:1,max:20,defaultValue:goal})}{input(t("نسبة الخصم ٪","Discount %"),"discount",{type:"number",min:1,max:100,defaultValue:data.discount})}{input(t("نص العرض الحالي","Current offer text"),"offerText",{maxLength:200,required:false,defaultValue:data.offerText||""})}{submit("حفظ العرض","Save offer")}</form></section><section>
  <h2>{t("إشعارات العروض","Offer notifications")}</h2>
  <p>{t("ابعت عرض مؤقت لحاملي الكارت على Apple Wallet وGoogle Wallet حسب القنوات المفعّلة. نص العرض الأساسي منفصل.", "Send a temporary offer through the enabled Apple Wallet and Google Wallet channels. The main card offer is separate.")}</p>
  <form onSubmit={e=>{
@@ -117,5 +121,6 @@ export default function Home(){
   {offerResult.incomplete&&<p>{t("إرسال Apple اتوقف قبل ما يخلص.","Apple delivery stopped before the broadcast completed.")}</p>}
  </aside>}
  </section><button className="link" onClick={()=>run(async()=>{await post({action:"logout"});await refresh()})}>{t("خروج الاستقبال","Sign out of reception")}</button></>}</>}
+ {mode==="settings"&&data.staff&&<CardSettings program={data.program} programs={data.programs} onSaved={refresh} onBack={()=>M("admin")} onNotify={()=>M("admin")}/>}
  <footer><button className="link" onClick={()=>switchMode(mode==="admin"?"card":"admin")}>{mode==="admin"?t("الرجوع للكارت","Back to card"):t("دخول الاستقبال","Reception sign-in")}</button></footer></main></>
 }
