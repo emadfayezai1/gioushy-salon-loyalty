@@ -417,6 +417,34 @@ export async function POST(req){
   });
   return json({customers,counts:counts||{},goal:policy.goal,shopName:program.shopName,segment});
  }
+ if(b.action==="editorSave"){
+  // One commit for the whole editor: the program fields plus the service rows
+  // the owner changed, then a single Wallet sync for the program.
+  const input=b.patch&&typeof b.patch==="object"?b.patch:{};
+  const {patch,error}=cleanProgramPatch(input);
+  if(error)return fail(error);
+  const updated=await saveProgram(env,program.id,patch);
+  const goal=policyFromProgram(updated).goal;
+  if(Array.isArray(b.services)){
+   for(const row of b.services.slice(0,20)){
+    if(!row||typeof row!=="object")continue;
+    const service={name:String(row.name||"").slice(0,40),goal:Number(row.goal)||0,rewardText:String(row.rewardText||"").slice(0,80),active:row.active!==false};
+    if(row.id&&!String(row.id).startsWith("tmp-"))service.id=String(row.id);
+    const result=await saveService(env,program.id,service,goal);
+    if(result.error)return fail(result.error,result.error==="missing"?404:400);
+   }
+  }
+  if(Array.isArray(b.deletedServiceIds)){
+   for(const serviceId of b.deletedServiceIds.slice(0,20)){
+    const result=await deleteService(env,program.id,String(serviceId));
+    if(result.error&&result.error!=="missing")return fail(result.error,409);
+   }
+  }
+  const policy=policyFromProgram(updated);
+  const classResult=await patchGoogleClass(env,updated);
+  const walletSynced=await syncGoogleCard(env,null,policy,updated);
+  return json({ok:true,walletSynced,classSynced:classResult.ok,program:programForStaff(updated),services:await listServices(env,program.id)});
+ }
  if(b.action==="programSave"){
   const input=b.patch&&typeof b.patch==="object"?b.patch:b;
   const {patch,error}=cleanProgramPatch(input);
