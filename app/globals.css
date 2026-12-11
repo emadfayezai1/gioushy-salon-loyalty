@@ -90,7 +90,9 @@ h1,h2{font-family:Cairo,"Segoe UI",Tahoma,sans-serif;letter-spacing:-.01em}
 .sheet-head h3{margin:0;font-size:18px}
 .sheet-head p{margin:4px 0 0;font-size:12.5px;color:var(--muted)}
 .sheet-close{border:1px solid var(--line);background:#fff;border-radius:10px;width:32px;height:32px;font-size:18px;line-height:1;cursor:pointer;flex:none}
-.sheet-body{overflow:auto;padding:16px 20px;display:grid;gap:18px;flex:1}
+.save-row{grid-column:1/-1;margin-top:6px}
+.save-row .primary{width:100%}
+.sheet-body{overflow:auto;padding:16px 20px;display:grid;gap:18px;flex:1;align-content:start}
 .sheet-foot{padding:12px 20px 18px;border-top:1px solid var(--line)}
 .sheet-foot .primary{width:100%}
 
@@ -274,6 +276,8 @@ main:has(.membership){max-width:720px}
   .svc-row{flex-wrap:wrap;align-items:flex-start}
   .svc-row-actions{width:100%;justify-content:flex-start}
   .sheet{width:100%}
+  .editor-note{text-align:start}
+  .editor-note+.editor-head-actions{width:100%;justify-content:flex-start;margin-top:8px}
   .sheet-head h3{font-size:1rem}
   .pass{padding:14px}
   .pass-stamps span{width:32px;height:32px;font-size:15px}
