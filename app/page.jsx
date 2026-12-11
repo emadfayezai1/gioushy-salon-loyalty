@@ -11,12 +11,12 @@ const messages={
  offerLimit:["جوجل وقف الإرسال بسبب حد الإشعارات. جرّب لاحقًا.","Google’s notification limit was reached. Try later."],
  offerFailed:["جوجل ما قبلش الإشعار. راجع إعدادات Google Wallet.","Google rejected the notification. Check Google Wallet setup."],
  offerUnconfirmed:["تعذّر تأكيد الإرسال. راجع الكارت قبل ما تبعت تاني.","Could not confirm delivery. Check a pass before resending."],
- walletUnavailable:["فعّل قناة Wallet الأول.","Set up a Wallet channel first."],camera:["تعذّر فتح الكاميرا. اسمح بالوصول إليها أو اكتب كود العضوية.","Camera unavailable. Allow camera access or type the member number."],credited:["اتسجلت زيارتك واتضاف ختم للكارت.","Visit recorded. Your stamp is on the card."],cooldown:["زيارتك اتسجلت بالفعل. تقدر تسجل تاني بعد مرور ٢٤ ساعة.","Your visit is already recorded. Allow 24 hours between visits."],ready:["مكافأتك جاهزة. ورّي كود العضوية للاستقبال.","Your reward is ready. Show reception your member code."],redeemed:["تم تأكيد استخدام المكافأة.","Reward redemption confirmed."],auth:["الكود غير صحيح. حاول مرة تانية.","That code didn’t match. Try again."],exists:["الرقم ده له كارت بالفعل. استخدم كود الاسترجاع.","This phone already has a card. Use your recovery code."],details:["راجع البيانات المدخلة.","Please check your details."],scan:["امسح QR الموجود في الصالون.","Scan the QR at the salon."],missing:["رقم العضوية غير موجود.","Member number not found."],ineligible:["تعذّر الاستبدال. راجع الرصيد وموعد آخر زيارة.","Unable to redeem. Check the balance and last visit."],saved:["تم حفظ العرض.","Offer saved."],network:["تعذّر الاتصال. حاول تاني.","Connection failed. Please try again."]};
+ walletUnavailable:["فعّل قناة Wallet الأول.","Set up a Wallet channel first."],camera:["تعذّر فتح الكاميرا. اسمح بالوصول إليها أو اكتب كود العضوية.","Camera unavailable. Allow camera access or type the member number."],credited:["اتسجلت زيارتك واتضاف ختم للكارت.","Visit recorded. Your stamp is on the card."],cooldown:["زيارتك اتسجلت بالفعل. تقدر تسجل تاني بعد مرور ٢٤ ساعة.","Your visit is already recorded. Allow 24 hours between visits."],ready:["مكافأتك جاهزة. ورّي كود العضوية للاستقبال.","Your reward is ready. Show reception your member code."],redeemed:["تم تأكيد استخدام المكافأة.","Reward redemption confirmed."],auth:["الكود غير صحيح. حاول مرة تانية.","That code didn’t match. Try again."],exists:["الرقم ده له كارت بالفعل. استخدم كود الاسترجاع.","This phone already has a card. Use your recovery code."],details:["راجع البيانات المدخلة.","Please check your details."],scan:["امسح QR الموجود في الصالون.","Scan the QR at the salon."],missing:["رقم العضوية غير موجود.","Member number not found."],ineligible:["تعذّر الاستبدال. راجع الرصيد وموعد آخر زيارة.","Unable to redeem. Check the balance and last visit."],saved:["تم حفظ العرض.","Offer saved."],network:["تعذّر الاتصال. حاول تاني.","Connection failed. Please try again."],already:["الكوبون مستلم بالفعل.","You already claimed this coupon."],full:["عدد الكوبونات خلص.","This coupon is fully claimed."],redeemed:["الكوبون اتستخدم قبل كده.","This coupon was already used."],expired:["الكوبون منتهي.","This coupon has expired."],couponRedeemed:["تم استخدام الكوبون.","Coupon redeemed."]};
 const empty={goal:5,discount:100,member:null};
 export default function Home(){
  const [en,E]=useState(false),[data,D]=useState(empty),[mode,M]=useState("card"),[notice,N]=useState(""),[busy,B]=useState(false),[recovery,R]=useState(""),[record,Q]=useState(null),[loaded,L]=useState(false);
  const [offerPreview,setOfferPreview]=useState(""),[offerResult,setOfferResult]=useState(null);
- const [scanner,S]=useState(""),[code,C]=useState(""),[walletWarning,W]=useState(false),[svcState,SV]=useState([]);
+ const [scanner,S]=useState(""),[code,C]=useState(""),[walletWarning,W]=useState(false),[svcState,SV]=useState([]),[claim,setClaim]=useState(null);
  const t=(a,b)=>en?b:a,m=data.member,goal=data.goal,count=m?.stamps||0;
  const services=data.services||[];
  const cardMode=data.mode||"stamps";
@@ -74,6 +74,8 @@ export default function Home(){
  const cooldownHours=Number(data.cooldownHours)||24;
  const cooldown=t(cooldownHours===24?"زيارة واحدة كل يوم":"زيارة واحدة كل "+cooldownHours+" ساعة",cooldownHours===24?"One visit every day":"One visit every "+cooldownHours+" hours");
  const reward=data.rewardText||(data.discount===100?t("خدمة مجانية","A complimentary service"):t("خصم "+data.discount+"٪",data.discount+"% off"));
+ const couponLine=item=>item.kind==="percent"?t("خصم "+item.value+"٪",item.value+"% off"):item.kind==="amount"?t("خصم "+item.value+" ج.م",item.value+" EGP off"):item.itemText;
+ const coupons=data.coupons||[];
  const input=(label,key,props={})=><label>{label}<input name={key} required {...props}/></label>;
  const submit=(a,b)=><button className="primary" disabled={busy||!loaded}>{t(a,b)}</button>;
  return <><header><img src={data.logoUrl||data.wideLogoUrl||"/gioushy.png"} alt={data.shopName||"Gioushy Beauty Salon"}/><button className="lang" onClick={()=>{E(!en);localStorage.setItem("lang",en?"ar":"en")}}>{en?"العربية":"English"}</button></header><main>
@@ -84,6 +86,15 @@ export default function Home(){
  {!m?<section><h2>{mode==="restore"?t("استرجاع الكارت","Restore your card"):t("افتح كارتك","Join the loyalty program")}</h2><form onSubmit={form(async fields=>{const v=await post({action:mode==="restore"?"restore":"register",scan:sessionStorage.getItem("visit"),...fields});if(v.recovery)R(v.recovery);M("card");await refresh()})}>{mode==="restore"?input(t("كود الاسترجاع","Recovery code"),"key"):<>{input(t("الاسم","Name"),"name",{maxLength:70,autoComplete:"given-name"})}{input(t("رقم الموبايل","Phone number"),"phone",{type:"tel",dir:"ltr",autoComplete:"tel"})}</>}{submit(mode==="restore"?"استرجاع":"إنشاء الكارت",mode==="restore"?"Restore card":"Create card")}</form><button className="link" onClick={()=>switchMode(mode==="restore"?"card":"restore")}>{mode==="restore"?t("إنشاء كارت جديد","Create a new card"):t("عندي كارت بالفعل","I already have a card")}</button></section>:<section><h2>{cardMode!=="discount"&&count>=goal?t("مكافأتك مستنياك","Your reward is waiting"):t("زيارتك الجاية","Your next visit")}</h2><p>{cardMode==="discount"?t("ورّي كود العضوية للاستقبال عشان ياخد خصم "+data.discount+"٪ على زيارتك.","Show your member code at reception for "+data.discount+"% off your visit."):count>=goal?t("ورّي كود العضوية للاستقبال في الزيارة التالية لتأكيد الخدمة.","Show reception your member number on the next visit to redeem."):t("بعد الحساب، ورّي كارتك للاستقبال لتسجيل الزيارة. زيارة واحدة كل ٢٤ ساعة.","Show your card at checkout. One visit every 24 hours.")}</p><button className="link" onClick={()=>run(async()=>R((await post({action:"recovery"})).recovery))}>{t("عرض كود استرجاع الكارت","Show recovery code")}</button></section>}
 
  {recovery&&<aside>{t("احتفظ بالكود ده عشان تفتح كارتك على جهاز تاني.","Save this code to open your card on another device.")}<code>{recovery}</code></aside>}
+ {m&&coupons.length>0&&<section className="coupons"><h2>{t("كوبوناتك","Your coupons")}</h2>
+  {coupons.map(item=><div key={item.id} className={"coupon"+(item.mine?.redeemed?" used":"")}>
+   <div className="svc-line"><b>{item.name}</b><small>{couponLine(item)}</small></div>
+   {item.mine?<div className="coupon-code"><code dir="ltr">{item.mine.code}</code><small>{item.mine.redeemed?t("اتستخدم","Used"):item.mine.expired?t("انتهت صلاحيته","Expired"):item.mine.expires?t("صالح لحد "+new Date(item.mine.expires).toLocaleDateString("ar-EG"),""):t("من غير صلاحية","No expiry")}</small></div>
+   :item.full?<small className="coupon-note">{t("العدد خلص","Fully claimed")}</small>
+   :<button className="primary" disabled={busy} onClick={()=>run(async()=>{await post({action:"couponClaim",couponId:item.id});await refresh()})}>{t("استلم الكوبون","Claim coupon")}</button>}
+   {item.terms&&<p className="coupon-terms">{item.terms}</p>}
+  </div>)}
+ </section>}
  <div className="wallet"><strong>Apple Wallet</strong>{data.wallet&&m?<a href="/api/wallet">{t("إضافة إلى Apple Wallet","Add to Apple Wallet")}</a>:<span>{data.wallet?t("افتح كارتك للإضافة","Join to add"):t("في انتظار التفعيل","Pending activation")}</span>}</div></>:<>
  {data.staff&&<nav className="shell-nav">
   {[["admin","الاستقبال"],["settings","تعديل الكارت"],["customers","العملاء"],["messages","الرسايل"],["staff","الموظفين"],["account","الحساب"]].map(([key,label])=>
@@ -120,6 +131,17 @@ export default function Home(){
  {record.stamps>=goal&&<><p>{reward}</p><label>{t("الخدمة","Service")}<select name="service"><option value="hair">{t("براشينج للشعر","Hair brushing")}</option><option value="pedi">{t("باديكير","Pedicure")}</option></select></label>
  {record.last+(data.cooldownMs||86400000)<=Date.now()?submit("تأكيد استخدام المكافأة","Confirm redemption"):<p>{t("الصرف متاح بعد "+cooldown+" من آخر زيارة.","Redemption opens after "+cooldown+" from the last visit.")}</p>}</>}
  </form>}
+ </section>
+ <section><h2>{t("كوبونات العملاء","Customer coupons")}</h2><p>{t("اكتب الكود اللي العميل بيوريه على كارت.","Type the code the customer shows.")}</p>
+  <form onSubmit={form(async f=>{setClaim(null);setClaim((await post({action:"couponLookup",code:f.code})).claim)})}>
+   {input(t("كود الكوبون","Coupon code"),"code",{dir:"ltr"})}{submit("بحث","Find")}
+  </form>
+  {claim&&<div className={"desk-service"+(claim.redeemed?"":" done")}>
+   <div className="svc-line"><b>{claim.coupon}</b><span dir="ltr">{claim.code}</span></div>
+   <small>{claim.memberName} · {claim.memberId}</small>
+   <small>{claim.redeemed?t("اتستخدم بالفعل","Already used"):claim.expired?t("منتهي","Expired"):couponLine(claim)}</small>
+   {!claim.redeemed&&!claim.expired&&<div className="svc-actions"><button type="button" className="primary" disabled={busy} onClick={()=>run(async()=>{const r=await post({action:"couponRedeem",code:claim.code});setClaim(r.claim);N("couponRedeemed")})}>{t("تأكيد الاستخدام","Confirm use")}</button></div>}
+  </div>}
  </section>
  <section><h2>{t("تنزيل البيانات","Download data")}</h2><p>{t("نزّل ملف CSV لفتحه في Excel.","Download a CSV file for Excel.")}</p><a className="link" href="/api/loyalty?export=members" download>{t("تنزيل بيانات العملاء","Download members")}</a><br/><a className="link" href="/api/loyalty?export=rewards" download>{t("تنزيل سجل المكافآت","Download reward history")}</a></section>
  <section><h2>{t("كود الترابيزة","Table QR")}</h2><p>{t("امسحه أول مرة عشان تسجّل عضويتك.","Scan to register your membership for the first time.")}</p>{data.tableQr?<img className="qr" src="/api/loyalty?qr" alt={t("كود الترابيزة","Table QR")}/>:<p className="editor-note">مفيش كود ترابيزة متسجّل. ضيفه من إعدادات النشر عشان يظهر هنا.</p>}<button className="link" onClick={()=>window.print()}>{t("طباعة QR","Print QR")}</button></section>
