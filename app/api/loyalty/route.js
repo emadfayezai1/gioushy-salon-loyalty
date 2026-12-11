@@ -143,6 +143,27 @@ export async function POST(req){
   if(!Number.isSafeInteger(b.revision)||!Number.isSafeInteger(b.cursor)||b.cursor<0)return fail("details");
   return json(await pushAppleBatch(env,b.revision,b.cursor));
  }
+ if(b.action==="customers"){
+  const policy=policyFromProgram(program);
+  const search=String(b.search||"").trim().slice(0,60);
+  const segment=["all","near","reward","inactive","fresh"].includes(b.segment)?b.segment:"all";
+  const inactiveBefore=now-30*86400000;
+  const counts=await db.prepare("SELECT COUNT(*) AS total,SUM(CASE WHEN stamps>=? THEN 1 ELSE 0 END) AS reward,SUM(CASE WHEN stamps>=?-1 THEN 1 ELSE 0 END) AS near,SUM(CASE WHEN last>0 AND last<? THEN 1 ELSE 0 END) AS inactive,SUM(CASE WHEN last=0 THEN 1 ELSE 0 END) AS fresh FROM members WHERE program_id=?").bind(policy.goal,policy.goal,inactiveBefore,program.id).first();
+  const filters={all:"",near:" AND stamps>=? - 1",reward:" AND stamps>=?",inactive:" AND last>0 AND last<?",fresh:" AND last=0"};
+  const binds=[program.id];
+  let sql="SELECT id,name,phone,stamps,last FROM members WHERE program_id=?";
+  if(segment==="near"){sql+=filters.near;binds.push(policy.goal)}
+  if(segment==="reward"){sql+=filters.reward;binds.push(policy.goal)}
+  if(segment==="inactive"){sql+=filters.inactive;binds.push(inactiveBefore)}
+  if(segment==="fresh")sql+=filters.fresh;
+  if(search){
+   sql+=" AND (name LIKE ? OR phone LIKE ? OR id LIKE ?)";
+   binds.push("%"+search+"%","%"+search+"%","%"+search.toUpperCase()+"%");
+  }
+  sql+=" ORDER BY last DESC,name,id LIMIT 200";
+  const {results}=await db.prepare(sql).bind(...binds).all();
+  return json({customers:results||[],counts:counts||{},goal:policy.goal,shopName:program.shopName,segment});
+ }
  if(b.action==="programSave"){
   const input=b.patch&&typeof b.patch==="object"?b.patch:b;
   const {patch,error}=cleanProgramPatch(input);
