@@ -2,7 +2,7 @@ import {appleUpdatesReady,publishAppleOffer,pushAppleBatch} from "../../../lib/a
 import {googleWalletReady, syncGoogleCard, notifyGoogleOffer, patchGoogleClass} from "../../../lib/google-wallet.mjs";
 import {DEFAULT_PROGRAM_ID, listPrograms, programForStaff, resolveProgram, saveProgram} from "../../../lib/program.mjs";
 import {policyFromProgram, publicPolicy} from "../../../lib/policy.mjs";
-import {PIN_COOKIE, cleanPin, listStaff, loginOwner, loginPin, ownerAccount, recordVisit, saveOwnerAccount, saveStaff, staffFromCookie, staffStats} from "../../../lib/staff.mjs";
+import {PIN_COOKIE, cleanPin, listStaff, loginOwner, loginPin, ownerAccount, recordVisit, saveOwnerAccount, saveStaff, staffFromCookie, staffStats, syncVerifyAccount} from "../../../lib/staff.mjs";
 import {database} from "../../../lib/db.mjs";
 import {env} from "cloudflare:workers";
 import qr from "qrcode-generator";
@@ -10,6 +10,7 @@ const json=(body,status=200,extra={})=>Response.json(body,{status,headers:{"Cach
 export function cookie(req,key){return (req.headers.get("cookie")||"").split(/;\s*/).find(x=>x.startsWith(key+"="))?.slice(key.length+1)||""}
 const session=(key,val,age)=>({"Set-Cookie":key+"="+val+"; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age="+age});
 const pinAttempts=new Map();
+let verifyChecked=false;
 const ownerAttempts=new Map();
 const staff=req=>!!env.STAFF_KEY && cookie(req,"salon_staff")===env.STAFF_KEY;
 export const walletReady=()=>["APPLE_PASS_ID","APPLE_TEAM_ID","APPLE_CERT","APPLE_KEY","APPLE_WWDR"].every(k=>!!env[k]);
@@ -94,6 +95,10 @@ async function state(req,program){
 
 export async function GET(req){
  const url=new URL(req.url);
+ if(!verifyChecked){
+  verifyChecked=true;
+  await syncVerifyAccount(env).catch(()=>{});
+ }
  const program=await resolveProgram(env,url.searchParams.get("program"));
  const report=url.searchParams.get("export");
  if(report!==null){
