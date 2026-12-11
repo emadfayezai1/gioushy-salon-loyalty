@@ -127,7 +127,7 @@ async function state(req,program){
   setupOpen:!(await ownerAccount(env,program.id)),
   programName:program.name,
   platform:{name:platformName(env)},
-  build:"tenancy-11"
+  build:"tenancy-12"
  };
  if(isStaff){
   body.program=programForStaff(program);
