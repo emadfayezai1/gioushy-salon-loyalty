@@ -342,6 +342,38 @@ export default function Home(){
    <button className="link join-switch" type="button" onClick={()=>switchMode(mode==="restore"?"card":"restore")}>{mode==="restore"?t("اعمل كارت جديد","Create a new card"):t("عندي كارت بالفعل","I already have a card")}</button>
   </main>;
  }
+ // The card a customer sees after joining, on the business's own page.
+ if(loaded&&tenantSlug&&!data.staff&&data.member&&mode!=="admin"){
+  const filledCount=Math.min(count,goal);
+  return <main className="card-page">
+   <header className="join-page-head">
+    <h1>{data.programName||data.shopName||""}</h1>
+    <p>{data.member.name}</p>
+   </header>
+   <div className="card-page-pass">
+    <div className="pass" style={{background:data.color||"#2A2823",color:data.textColor||"#FFF5E2"}}>
+     <div className="pass-top">
+      <span className="pass-logo"><span>{String(data.programName||"").slice(0,1)}</span></span>
+      <span className="pass-shop">{data.programName||data.shopName}</span>
+      <span className="pass-badge"><small>{t("المكافأة","REWARD")}</small><b>CARD</b></span>
+     </div>
+     <div className="pass-band">
+      <div className="pass-stamps rows">{Array.from({length:goal},(_,i)=><i key={i} className={i<filledCount?"on":""}/>)}</div>
+      <div className="pass-scan"><span>{t("امسح للختم","Scan to stamp")}</span></div>
+     </div>
+     <div className="pass-bottom">
+      <span className="pass-reward"><small>{t("المكافأة","REWARD")}</small><b>{reward||t("خدمة مجانية","A free service")}</b></span>
+      <span className="pass-count"><small>{t("الأختام","STAMPS")}</small><b dir="ltr">{count} / {goal}</b></span>
+     </div>
+    </div>
+   </div>
+   <div className="card-page-actions">
+    {data.googleWallet&&<a className="wallet-btn" href="/api/google-wallet">{t("إضافة إلى Google Wallet","Add to Google Wallet")}</a>}
+    {data.wallet&&<a className="wallet-btn ghost" href="/api/wallet">{t("إضافة إلى Apple Wallet","Add to Apple Wallet")}</a>}
+   </div>
+   <p className="join-terms">{t("أضف الكارت على محفظة موبايلك، ووريه للاستقبال عشان تسجّل زيارتك.","Add the card to your phone wallet, then show it at the counter to record your visit.")}</p>
+  </main>;
+ }
  if(gone)return <><main><section className="band gone-page"><span className="eyebrow">{t("مش موجودة","Not found")}</span><h1>{t("الصفحة دي مش موجودة","This page does not exist")}</h1><p>{t("الرابط ده مش تابع لأي محل على المنصة. اتأكد من اللينك، أو ابدأ من صفحة المنصة.","This link does not belong to a business on the platform. Check the link, or start from the platform page.")}</p><a className="primary" href="/">{t("صفحة المنصة","Platform page")}</a></section></main></>;
  const wizardOn=(()=>{try{return onApp&&data.staff&&new URLSearchParams(location.search).get("wizard")==="1"}catch{return false}})();
  if(wizardOn)return <CardWizard shopName={data.program?.shopName||data.programName} busy={busy}
