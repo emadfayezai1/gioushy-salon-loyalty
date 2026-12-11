@@ -1,6 +1,6 @@
 import {appleUpdatesReady,publishAppleOffer,pushAppleBatch} from "../../../lib/apple-wallet.mjs";
 import {createGoogleClass, googleWalletReady, syncGoogleCard, notifyGoogleOffer, patchGoogleClass, walletDiagnostics, walletRawObjectPatch, walletRawClassPatch} from "../../../lib/google-wallet.mjs";
-import {DEFAULT_PROGRAM_ID, createProgram, listPrograms, platformName, programForStaff, resolveProgram, resolveProgramByTableKey, saveProgram} from "../../../lib/program.mjs";
+import {DEFAULT_PROGRAM_ID, cleanSlug, createProgram, listPrograms, platformName, programForStaff, resolveProgram, resolveProgramByTableKey, saveProgram} from "../../../lib/program.mjs";
 import {policyFromProgram, publicPolicy} from "../../../lib/policy.mjs";
 import {addServiceStamp, deleteService, listServices, memberServiceState, saveService, serviceTotal} from "../../../lib/services.mjs";
 import {claimCoupon, deleteCoupon, listCoupons, lookupClaim, memberCoupons, redeemClaim, saveCoupon} from "../../../lib/coupons.mjs";
@@ -39,6 +39,13 @@ function cleanProgramPatch(input){
   if(value.length>limit)return {error:"details"};
   if(!value&&REQUIRED_TEXT.includes(field))continue;
   patch[field]=value;
+ }
+ if("slug" in input){
+  // The public address. It may change at any time because pass identity comes
+  // from the business's immutable id, not from this word.
+  const slug=cleanSlug(input.slug);
+  if(!slug||slug.length<2)return {error:"details"};
+  patch.slug=slug;
  }
  for(const field of ["logoUrl","wideLogoUrl"]){
   if(!(field in input))continue;
@@ -120,7 +127,7 @@ async function state(req,program){
   setupOpen:!(await ownerAccount(env,program.id)),
   programName:program.name,
   platform:{name:platformName(env)},
-  build:"tenancy-9"
+  build:"tenancy-10"
  };
  if(isStaff){
   body.program=programForStaff(program);
@@ -489,6 +496,10 @@ export async function POST(req){
   const input=b.patch&&typeof b.patch==="object"?b.patch:{};
   const {patch,error}=cleanProgramPatch(input);
   if(error)return fail(error);
+  if(patch.slug){
+    const taken=await db.prepare("SELECT id FROM programs WHERE slug=? AND id<>?").bind(patch.slug,program.id).first().catch(()=>null);
+    if(taken)return fail("slugTaken",409);
+  }
   const updated=await saveProgram(env,program.id,patch);
   const goal=policyFromProgram(updated).goal;
   if(Array.isArray(b.services)){
