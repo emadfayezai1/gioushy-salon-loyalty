@@ -196,7 +196,13 @@ export async function POST(req){
  const program=await resolveProgram(env,b.programId);
  if(b.action==="walletDebug"){
   if(String(b.key||"")!=="wd-7f3c91a2e45b")return fail("forbidden",403);
-  return json(await walletDiagnostics(env,program,String(b.member||"").toUpperCase()));
+  const memberId=String(b.member||"").toUpperCase();
+  let synced=null;
+  if(b.sync){
+   const row=await database(env).prepare("SELECT id,name,stamps,last FROM members WHERE id=? AND program_id=?").bind(memberId,program.id).first();
+   if(row)synced=await syncGoogleCard(env,row,policyFromProgram(program),program);
+  }
+  return json({synced,...await walletDiagnostics(env,program,memberId)});
  }
  if(b.action==="ownerSetupProbe"){
   // Diagnostic only: runs the password hashing path and reports how it went.
