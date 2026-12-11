@@ -86,17 +86,10 @@ async function manager(req,program){
  return person?.role==="owner";
 }
 
-// One-time owner setup. The token is never stored in the repo or the database:
-// it is the OWNER_SETUP_TOKEN secret when one is set, otherwise it is derived
-// from STAFF_KEY, so rotating STAFF_KEY kills every old setup link.
-async function setupToken(env,programId){
- const explicit=String(env.OWNER_SETUP_TOKEN||"");
- if(explicit)return explicit;
- const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(String(env.STAFF_KEY||"owner-setup")),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
- const sig=await crypto.subtle.sign("HMAC",key,new TextEncoder().encode("owner-setup:"+programId));
- return [...new Uint8Array(sig)].map(b=>b.toString(16).padStart(2,"0")).join("").slice(0,32);
-}
-
+// One-time owner setup. When OWNER_SETUP_TOKEN is set, the request must carry
+// it. When it is not set, setup is allowed without a token, but only while no
+// owner exists, which the action checks first. Either way the route is dead the
+// moment an owner row exists.
 async function state(req,program){
  const policy=policyFromProgram(program);
  const owner=staff(req);
@@ -204,8 +197,8 @@ export async function POST(req){
  if(b.action==="ownerSetup"){
   // Closed for good once an owner exists, whatever token is presented.
   if(await ownerAccount(env,program.id))return fail("ownerExists",409);
-  const expected=await setupToken(env,program.id);
-  if(!expected||String(b.token||"")!==expected)return fail("forbidden",403);
+  const expected=String(env.OWNER_SETUP_TOKEN||"");
+  if(expected&&String(b.token||"")!==expected)return fail("forbidden",403);
   const email=String(b.email||"").trim().toLowerCase();
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return fail("details");
   if(String(b.password||"").length<8)return fail("weakPassword");
