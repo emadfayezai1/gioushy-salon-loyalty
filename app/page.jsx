@@ -32,8 +32,8 @@ function Landing({t,en,platform,onDone}){
   event.preventDefault();ERR("");BUSY(true);
   try{
    if(view==="signup"){
-    const made=await call({action:"businessSignup",businessName:form.businessName,email:form.email,password:form.password,slug:form.slug||form.businessName});
-    if(made&&made.programId){location.href="/app?program="+encodeURIComponent(made.programId);return}
+    const made=await call({action:"businessSignup",businessName:form.businessName,phone:form.phone||"",email:form.email,password:form.password,slug:form.slug||form.businessName});
+    if(made&&made.programId){location.href="/app?wizard=1&program="+encodeURIComponent(made.programId);return}
    }else{
     const session=await call({action:"ownerLogin",email:form.email,password:form.password});
     if(session&&session.programId){location.href="/app?program="+encodeURIComponent(session.programId);return}
@@ -85,6 +85,7 @@ function Landing({t,en,platform,onDone}){
    </div>
    <form className="join-form landing-signup" id="login" onSubmit={submit}>
     {view==="signup"&&<label>{t("اسم المحل","Shop name")}<input value={form.businessName} maxLength={60} required onChange={e=>set("businessName",e.target.value)} placeholder={t("مثال: صالون النور","For example: Nour Salon")}/></label>}
+    {view==="signup"&&<label>{t("رقم الموبايل (واتساب)","Mobile (WhatsApp)")}<input dir="ltr" inputMode="tel" value={form.phone||""} maxLength={20} onChange={e=>set("phone",e.target.value)} placeholder="01xxxxxxxxx"/></label>}
     <label>{t("الإيميل","Email")}<input type="email" dir="ltr" value={form.email} required autoComplete="email" onChange={e=>set("email",e.target.value)} placeholder="you@shop.com"/></label>
     <label>{t("كلمة السر","Password")}<input type="password" dir="ltr" value={form.password} required autoComplete={view==="signup"?"new-password":"current-password"} onChange={e=>set("password",e.target.value)} placeholder={t("٨ أحرف على الأقل","At least 8 characters")}/></label>
     {view==="signup"&&<label>{t("عنوان صفحتك (اختياري)","Your page address (optional)")}<input dir="ltr" value={form.slug} maxLength={40} onChange={e=>set("slug",e.target.value)} placeholder={t("اسم-المحل","my-shop")}/><small className="landing-hint">{t("هيبقى لينك محلك: /c/اسم-المحل. تقدر تغيّره بعدين من لوحة التحكم.","That becomes your shop link: /c/your-name. You can change it later from the dashboard.")}</small></label>}
@@ -315,6 +316,9 @@ export default function Home(){
  const onPlatformRoot=!tenant()&&!scanProgram&&!visitKey();
  if(loaded&&onPlatformRoot&&!data.staff&&!data.member&&mode!=="admin")return <><header className="landing-head"><span className="landing-brand"><span className="landing-brand-mark">EF</span>{data.platform?.name||"EF Stamp"}</span><button className="lang" onClick={()=>{E(!en);localStorage.setItem("lang",en?"ar":"en")}}>{en?"العربية":"English"}</button></header><Landing t={t} en={en} platform={data.platform?.name||"EF Stamp"} onDone={()=>refresh().catch(()=>{})}/></>;
  if(gone)return <><main><section className="band gone-page"><span className="eyebrow">{t("مش موجودة","Not found")}</span><h1>{t("الصفحة دي مش موجودة","This page does not exist")}</h1><p>{t("الرابط ده مش تابع لأي محل على المنصة. اتأكد من اللينك، أو ابدأ من صفحة المنصة.","This link does not belong to a business on the platform. Check the link, or start from the platform page.")}</p><a className="primary" href="/">{t("صفحة المنصة","Platform page")}</a></section></main></>;
+ const wizardOn=(()=>{try{return onApp&&data.staff&&new URLSearchParams(location.search).get("wizard")==="1"}catch{return false}})();
+ if(wizardOn)return <CardWizard shopName={data.program?.shopName||data.programName} busy={busy}
+  onDone={async v=>{await save(v);try{history.replaceState(null,"","/app?program="+(data.programId||""))}catch{}}} />;
  if(onApp&&data.staff&&(mode==="home"||mode==="card"))return <AppHome t={t} en={en} data={data} busy={busy} onGo={key=>M(key==="design"?"settings":key==="qr"?"admin":key==="customers"?"customers":"home")} save={patch=>post({action:"editorSave",patch})}/>;
  return <>{!onApp&&<header>{(data.logoUrl||data.wideLogoUrl)?<img src={data.logoUrl||data.wideLogoUrl} alt={data.shopName||"Loyalty card"}/>:<span className="brand-fallback">{data.programName||data.shopName||""}</span>}<button className="lang" onClick={()=>{E(!en);localStorage.setItem("lang",en?"ar":"en")}}>{en?"العربية":"English"}</button></header>}<main>
  {mode==="settings"||mode==="customers"||mode==="messages"||mode==="staff"||mode==="account"?null:mode!=="admin"?<><nav className="site-nav" aria-label="أقسام الصفحة"><a className="nav-brand" href="#top">{String(data.programName||data.shopName||"").toUpperCase()}{data.programId==="gioushy"&&<small>BEAUTY SALON</small>}</a><div className="nav-links"><a href="#join">{t("اعمل كارتك","Get your card")}</a><a href="#how">{t("إزاي بيشتغل","How it works")}</a><a href="#features">{t("المميزات","Features")}</a><a href="#compare">{t("ليه رقمي","Why digital")}</a><a href="#faq">{t("الأسئلة","FAQ")}</a></div><a className="nav-cta" href="/app">{t("دخول","Sign in")}</a></nav><section className="hero" id="top"><div className="hero-copy"><span className="eyebrow">{t("كارت ولاء رقمي","A digital loyalty card")}</span><h1>{t("كارتك في تليفونك، والأختام بتتجمّع لوحدها","Your card lives in your phone")}</h1><p className="lede">{t("من غير كارت ورق. تمسح كود الترابيزة عند الاستقبال، الختم بيتسجل على كارتك، ولما تكمّل بتاخد مكافأتك.","No paper card. Scan the table code at reception, your stamp is recorded, and your reward is waiting when the card is full.")}</p><div className="hero-cta"><a className="primary" href={m?"#balance":"#join"}>{m?t("شوف رصيدك","See your balance"):t("افتح كارتك","Get your card")}</a>{data.googleWallet&&<a className="ghost" href="/api/google-wallet">{t("إضافة إلى Google Wallet","Add to Google Wallet")}</a>}</div><small className="hero-note">{t("بيشتغل على Google Wallet، ومن غير ما تنزّل أي تطبيق.","Works with Google Wallet. No app to download.")}</small></div><div className="hero-art"><div className="phone-frame"><div className="phone-notch"></div><div className="membership" style={{background:data.color||"#2A2823",color:data.textColor||"#FFF5E2"}}><svg className="wave" viewBox="0 0 500 220" preserveAspectRatio="none" aria-hidden="true">{Array.from({length:38},(_,i)=><path key={i} d={'M '+(165+i*3)+' -20 C '+(400+i*1.7)+' 100 '+(160+i*3)+' 150 '+(370+i*4)+' 245'}/>)}</svg><div className="mc-top"><div className="mc-brand">{String(data.programName||data.shopName||"").toUpperCase()}{data.programId==="gioushy"&&<small>BEAUTY SALON</small>}</div><div className="mc-who"><small>{t("الاسم","NAME")}</small><b>{m?m.name:t("بطاقة العضوية","Membership card")}</b></div></div>{m?<div className="mc-face">{cardMode==="discount"?<div className="mc-big"><b>{data.discount}%</b><small>{t("خصم على كل زيارة","off every visit")}</small></div>:cardMode==="points"?<div className="mc-big"><b>{count}</b><small>{t("نقطة","points")}</small></div>:<div className="mc-stamps" style={data.stampsPerRow>0?{maxWidth:(Number(data.stampsPerRow)*44+8*Math.max(0,Number(data.stampsPerRow)-1))+"px"}:undefined}>{Array.from({length:goal},(_,i)=><span key={i} className={i<count?"on":""}><i>{i<count?"✓":i+1}</i></span>)}<span className="mc-gift">✧</span></div>}</div>:<div className="mc-empty"><b dir="ltr">LOYALTY</b><small>{t("امسح كود الترابيزة عند الاستقبال","Scan the table code at reception")}</small></div>}<div className="mc-rule"/><div className="mc-bottom"><div className="mc-field"><small>{t("المكافأة","REWARD")}</small><b>{cardMode==="discount"?t("خصم "+data.discount+"٪",data.discount+"% off"):(reward||t("خدمة مجانية","A free service"))}</b></div><div className="mc-field mc-count"><small>{t("الأختام","STAMPS")}</small><b dir="ltr">{count} / {goal}</b></div>{m&&<img className="mc-qr" src="/api/loyalty?memberQr" alt={t("رمز QR الخاص بكارت عضويتك","Your loyalty card QR code")}/>}</div></div></div><div className="phone-caption">{t("كارتك على Google Wallet","Your card on Google Wallet")}</div></div></section>{!m?<section className="band join-band" id="join"><div className="join-copy"><span className="eyebrow">{t("ابدأ من هنا","Start here")}</span><h2>{mode==="restore"?t("استرجاع الكارت","Restore your card"):t("افتح كارتك","Join the loyalty program")}</h2><p>{t("اكتب اسمك ورقم موبايلك والكارت بيتعمل على طول. ونفس الكارت هو اللي بتضيفه على Google Wallet من غير أي تطبيق.","Type your name and number and your card is created instantly. The same card is the one you add to Google Wallet, no app needed.")}</p><ul className="join-points"><li>{t("الكارت بيوصلك على طول","Your card is ready instantly")}</li><li>{t("أضفه على Google Wallet بزرار واحد","One tap adds it to Google Wallet")}</li><li>{t("الأختام والمكافأة على نفس الكارت","Stamps and rewards on the same card")}</li></ul></div><div className="join-form"><form onSubmit={form(async fields=>{const v=await post({action:mode==="restore"?"restore":"register",scan:sessionStorage.getItem("visit"),ref:sessionStorage.getItem("ref"),...fields});if(v.recovery)R(v.recovery);M("card");await refresh()})}>{mode==="restore"?input(t("كود الاسترجاع","Recovery code"),"key"):<>{input(t("الاسم","Name"),"name",{maxLength:70,autoComplete:"given-name"})}{input(t("رقم الموبايل","Phone number"),"phone",{type:"tel",dir:"ltr",autoComplete:"tel"})}</>}{submit(mode==="restore"?"استرجاع":"إنشاء الكارت",mode==="restore"?"Restore card":"Create card")}</form><button className="link" onClick={()=>switchMode(mode==="restore"?"card":"restore")}>{mode==="restore"?t("إنشاء كارت جديد","Create a new card"):t("عندي كارت بالفعل","I already have a card")}</button></div></section>:<section><h2>{cardMode!=="discount"&&count>=goal?t("مكافأتك مستنياك","Your reward is waiting"):t("زيارتك الجاية","Your next visit")}</h2><p>{cardMode==="discount"?t("ورّي كود العضوية للاستقبال عشان ياخد خصم "+data.discount+"٪ على زيارتك.","Show your member code at reception for "+data.discount+"% off your visit."):count>=goal?t("ورّي كود العضوية للاستقبال في الزيارة التالية لتأكيد الخدمة.","Show reception your member number on the next visit to redeem."):t("بعد الحساب، ورّي كارتك للاستقبال لتسجيل الزيارة. زيارة واحدة كل ٢٤ ساعة.","Show your card at checkout. One visit every 24 hours.")}</p><button className="link" onClick={()=>run(async()=>R((await post({action:"recovery"})).recovery))}>{t("عرض كود استرجاع الكارت","Show recovery code")}</button></section>}
@@ -437,3 +441,98 @@ export default function Home(){
  {mode==="settings"&&data.staff&&<CardSettings program={data.program} programs={data.programs} onSaved={refresh} onBack={()=>M("admin")} onNotify={()=>M("admin")}/>}
  {!onApp&&<footer className="site-footer"><div className="foot-brand">{String(data.programName||data.shopName||"").toUpperCase()}{data.programId==="gioushy"&&<small>BEAUTY SALON</small>}</div><nav className="foot-links" aria-label="روابط"><a href="#join">{t("اعمل كارتك","Get your card")}</a><a href="#how">{t("إزاي بيشتغل","How it works")}</a><a href="#features">{t("المميزات","Features")}</a><a href="#faq">{t("الأسئلة","FAQ")}</a></nav><button className="link" onClick={()=>switchMode(mode==="admin"?"card":"admin")}>{mode==="admin"?t("الرجوع للكارت","Back to card"):t("دخول الاستقبال","Reception sign-in")}</button></footer>}</main></>
 }
+
+function CardWizard({shopName,onDone,busy}){
+ const [step,setStep]=useState(0);
+ const [mode,setMode]=useState("stamps");
+ const [preset,setPreset]=useState(null);
+ const [reward,setReward]=useState("");
+ const [goal,setGoal]=useState(5);
+ const steps=["type","business","reward","count","review"];
+
+ const pickPreset=p=>{setPreset(p);if(p.reward)setReward(p.reward);setGoal(p.goal);};
+ const next=()=>setStep(s=>Math.min(s+1,steps.length-1));
+ const back=()=>setStep(s=>Math.max(s-1,0));
+ const current=steps[step];
+
+ const filled=Math.max(0,Math.min(goal,1));
+ const stamps=Array.from({length:goal},(_,i)=><i key={i} className={i<filled?"on":""}/>);
+
+ return <div className="wizard">
+  <div className="wizard-steps">
+   {steps.map((s,i)=><span key={s} className={i===step?"on":i<step?"done":""}/>)}
+  </div>
+
+  <div className="wizard-card">
+   <div className="pass" style={{background:"#2A2823",color:"#FFF5E2"}}>
+    <div className="pass-top">
+     <span className="pass-logo"><span>+ لوجو</span></span>
+     <span className="pass-shop">{shopName||"اسم المحل"}</span>
+     <span className="pass-badge"><small>المكافأة</small><b>CARD</b></span>
+    </div>
+    <div className="pass-band">
+     <div className="pass-stamps rows">{stamps}</div>
+     <div className="pass-scan"><span>امسح للختم</span></div>
+    </div>
+    <div className="pass-bottom">
+     <span className="pass-reward"><small>المكافأة</small><b>{reward||"اسم المكافأة"}</b></span>
+     <span className="pass-count"><small>{mode==="points"?"نقاط":"أختام"}</small><b>{mode==="points"?goal:"0 / "+goal}</b></span>
+    </div>
+   </div>
+  </div>
+
+  <div className="wizard-body">
+   {current==="type"&&<section>
+    <h2>زباينك هيجمعوا إيه؟ 👇</h2>
+    <div className="wizard-grid">
+     {TYPES.map(ty=><button key={ty.key} type="button" disabled={ty.soon} className={mode===ty.key?"tile on":"tile"}
+      onClick={()=>{setMode(ty.key);next();}}>
+      <b>{ty.title}{ty.soon&&<em> {ty.tag}</em>}</b><small>{ty.note}</small>
+     </button>)}
+    </div>
+   </section>}
+
+   {current==="business"&&<section>
+    <h2>محلك إيه؟ 🏪 اختار وأنا أجهّزلك الكارت</h2>
+    <div className="wizard-grid">
+     {PRESETS.map(p=><button key={p.key} type="button" className={preset?.key===p.key?"tile on":"tile"}
+      onClick={()=>{pickPreset(p);next();}}>
+      <b>{p.emoji} {p.label}</b><small>{p.reward?p.reward+" · "+p.goal+" أختام":"هتختار الهدية"}</small>
+     </button>)}
+    </div>
+    <p className="wizard-note">مش لازم تختار صح من أول مرة. الهدية وعدد الأختام وشكل الكارت تقدر تغيّرهم في أي وقت.</p>
+   </section>}
+
+   {current==="reward"&&<section>
+    <h2>الزبون هياخد إيه لما يكمّل الكارت؟ 🎁</h2>
+    <input value={reward} maxLength={40} placeholder="مثال: مشروب مجاني" onChange={e=>setReward(e.target.value)}/>
+    <div className="wizard-actions"><button type="button" className="ghost" onClick={back}>رجوع</button>
+     <button type="button" className="primary" disabled={!reward.trim()} onClick={next}>التالي</button></div>
+   </section>}
+
+   {current==="count"&&<section>
+    <h2>محتاج كام ختم عشان ياخد «{reward||"المكافأة"}»؟</h2>
+    <div className="wizard-stepper">
+     <button type="button" onClick={()=>setGoal(g=>Math.max(2,g-1))}>−</button>
+     <b>{goal}</b>
+     <button type="button" onClick={()=>setGoal(g=>Math.min(20,g+1))}>+</button>
+    </div>
+    <div className="wizard-actions"><button type="button" className="ghost" onClick={back}>رجوع</button>
+     <button type="button" className="primary" onClick={next}>التالي</button></div>
+   </section>}
+
+   {current==="review"&&<section>
+    <h2>الكارت جاهز! 🎉 راجعه، ولو تمام دوس «اعمل الكارت»</h2>
+    <ul className="wizard-summary">
+     <li><small>نوع الكارت</small><b>{mode==="points"?"نقاط":"أختام"}</b></li>
+     <li><small>الهدية</small><b>{reward||"—"}</b></li>
+     <li><small>عدد الختمات</small><b>{goal} ختمات</b></li>
+    </ul>
+    <p className="wizard-note">بعد ما تجرّب الكارت هتكمّل الباقي: اللوجو بتاعك، ألوانك، مكان المحل.</p>
+    <div className="wizard-actions"><button type="button" className="ghost" onClick={back}>رجوع</button>
+     <button type="button" className="primary" disabled={busy} onClick={()=>onDone({mode,rewardText:reward,goal,industry:preset?.key||""})}>
+      {busy?"لحظة…":"اعمل الكارت"}</button></div>
+   </section>}
+  </div>
+ </div>;
+  }
