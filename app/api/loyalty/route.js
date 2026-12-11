@@ -111,7 +111,8 @@ async function state(req,program){
   wallet:walletReady(),
   googleWallet:googleWalletReady(env),
   appleUpdates:appleUpdatesReady(env),
-  setupOpen:!(await ownerAccount(env,program.id))
+  setupOpen:!(await ownerAccount(env,program.id)),
+  build:"wallet-layout-2"
  };
  if(isStaff){
   body.program=programForStaff(program);
