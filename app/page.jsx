@@ -16,8 +16,10 @@ const empty={goal:5,discount:100,member:null};
 export default function Home(){
  const [en,E]=useState(false),[data,D]=useState(empty),[mode,M]=useState("card"),[notice,N]=useState(""),[busy,B]=useState(false),[recovery,R]=useState(""),[record,Q]=useState(null),[loaded,L]=useState(false);
  const [offerPreview,setOfferPreview]=useState(""),[offerResult,setOfferResult]=useState(null);
- const [scanner,S]=useState(""),[code,C]=useState(""),[walletWarning,W]=useState(false);
+ const [scanner,S]=useState(""),[code,C]=useState(""),[walletWarning,W]=useState(false),[svcState,SV]=useState([]);
  const t=(a,b)=>en?b:a,m=data.member,goal=data.goal,count=m?.stamps||0;
+ const services=data.services||[];
+ const serviceList=(data.serviceList||[]).filter(item=>item.active!==false);
  const post=async(body)=>{const r=await fetch("/api/loyalty",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const v=await r.json();if(!r.ok)throw Error(v.error||"network");return v};
  async function refresh(){const r=await fetch("/api/loyalty",{cache:"no-store"});if(!r.ok)throw Error("network");let d=await r.json();D(d);L(true);return d}
  useEffect(()=>{
@@ -31,7 +33,7 @@ export default function Home(){
   return ()=>window.removeEventListener("focus",onFocus);
  },[]);
  useEffect(()=>{document.documentElement.lang=en?"en":"ar";document.documentElement.dir=en?"ltr":"rtl"},[en]);
- function switchMode(v){M(v);N("");R("");Q(null);S("");C("");W(false);setOfferPreview("")}
+ function switchMode(v){M(v);N("");R("");Q(null);S("");C("");W(false);setOfferPreview("");SV([])}
  async function run(fn){B(true);N("");W(false);try{await fn()}catch(e){N(messages[e.message]?e.message:"network")}finally{B(false)}}
  function form(fn){return e=>{e.preventDefault();const fields=Object.fromEntries(new FormData(e.currentTarget));run(()=>fn(fields))}}
  async function sendOffer(message){
@@ -57,11 +59,12 @@ export default function Home(){
  }
  async function scanCard(value){
   const id=value.trim().toUpperCase();
-  const action=scanner==="visit"?"staffVisit":"lookup";
-  S("");C(id);Q(null);
+  const action=scanner==="visit"&&!serviceList.length?"staffVisit":"lookup";
+  S("");C(id);Q(null);SV([]);
   await run(async()=>{
    const result=await post({action,id});
    Q(result.record);
+   SV(result.services||[]);
    if(result.goal)D(current=>({...current,goal:result.goal,discount:result.discount}));
    W(result.walletSynced===false);
    if(result.notice)N(result.notice);
@@ -75,7 +78,7 @@ export default function Home(){
  return <><header><img src={data.logoUrl||data.wideLogoUrl||"/gioushy.png"} alt={data.shopName||"Gioushy Beauty Salon"}/><button className="lang" onClick={()=>{E(!en);localStorage.setItem("lang",en?"ar":"en")}}>{en?"العربية":"English"}</button></header><main>
  {mode==="settings"||mode==="customers"||mode==="messages"||mode==="staff"||mode==="account"?null:mode!=="admin"?<><h1>{t("كارت الولاء","Loyalty card")}</h1><div className="membership" style={{background:data.color||"#2A2823",color:data.textColor||"#FFF5E2"}}><svg className="wave" viewBox="0 0 500 220" preserveAspectRatio="none" aria-hidden="true">{Array.from({length:38},(_,i)=><path key={i} d={'M '+(165+i*3)+' -20 C '+(400+i*1.7)+' 100 '+(160+i*3)+' 150 '+(370+i*4)+' 245'}/>)}</svg><div className="cardbrand">GIOUSHY <small>BEAUTY SALON</small></div><div className="cardbase"><div className="cardidentity"><span>{m?m.name:t("بطاقة العضوية","Membership card")}</span><span dir="ltr">{m?m.id:"LOYALTY"}</span></div>{m&&<div className="member-qr-wrap"><img className="member-qr" src="/api/loyalty?memberQr" alt={t("رمز QR الخاص بكارت عضويتك","Your loyalty card QR code")}/><small>{t("امسحيه عند الاستقبال","Scan at reception")}</small></div>}</div></div>
  {m&&<div className="wallet" style={{display:"block",textAlign:"center"}}>{data.googleWallet?<a style={{display:"block"}} href="/api/google-wallet">Add to Google Wallet</a>:<div className="wallet-pending"><button className="primary" disabled>{t("إضافة إلى Google Wallet","Add to Google Wallet")}</button><small>{t("جاهز للإضافة بعد تفعيل Google Wallet","Ready after Google Wallet activation")}</small></div>}</div>}
- <section className="progress"><div className="row"><h2>{t("رصيد الزيارات","Visit balance")}</h2><b>{count} / {goal}</b></div><div className={"stamps"+(data.stampsPerRow>0?" wrap":"")} style={data.stampsPerRow>0?{maxWidth:(Number(data.stampsPerRow)*46)+"px",marginInline:"auto"}:undefined}>{Array.from({length:goal},(_,i)=><span className={i<count?"filled":""} key={i}>{i<count?"✓":i+1}</span>)}<span className="gift">✧</span></div><strong>{reward}</strong>{data.offerText&&<p>{data.offerText}</p>}{reward&&<p>{t("بعد "+goal+" زيارات، تقدر تستلم "+reward+" في الزيارة الجاية.","After "+goal+" visits you can collect "+reward+" on your next visit.")}</p>}</section>
+ <section className="progress"><div className="row"><h2>{t("رصيد الزيارات","Visit balance")}</h2><b>{count} / {goal}</b></div>{services.length>0?<div className="svc-card-list">{services.map(item=><div key={item.id} className={"svc-card"+(item.goal&&item.stamps>=item.goal?" done":"")}><div className="svc-line"><span>{item.name}</span><small>{item.rewardText||reward}</small></div><div className="svc-dots-row"><div className="svc-dots">{Array.from({length:item.goal||goal},(_,i)=><i key={i} className={i<item.stamps?"on":""}/>)}</div><b>{item.stamps} / {item.goal||goal}</b></div></div>)}</div>:<div className={"stamps"+(data.stampsPerRow>0?" wrap":"")} style={data.stampsPerRow>0?{maxWidth:(Number(data.stampsPerRow)*46)+"px",marginInline:"auto"}:undefined}>{Array.from({length:goal},(_,i)=><span className={i<count?"filled":""} key={i}>{i<count?"✓":i+1}</span>)}<span className="gift">✧</span></div>}<strong>{reward}</strong>{data.offerText&&<p>{data.offerText}</p>}{reward&&<p>{t("بعد "+goal+" زيارات، تقدر تستلم "+reward+" في الزيارة الجاية.","After "+goal+" visits you can collect "+reward+" on your next visit.")}</p>}</section>
  {notice&&<aside role="status">{messages[notice]?.[+en]}</aside>}
  {!m?<section><h2>{mode==="restore"?t("استرجاع الكارت","Restore your card"):t("افتح كارتك","Join the loyalty program")}</h2><form onSubmit={form(async fields=>{const v=await post({action:mode==="restore"?"restore":"register",scan:sessionStorage.getItem("visit"),...fields});if(v.recovery)R(v.recovery);M("card");await refresh()})}>{mode==="restore"?input(t("كود الاسترجاع","Recovery code"),"key"):<>{input(t("الاسم","Name"),"name",{maxLength:70,autoComplete:"given-name"})}{input(t("رقم الموبايل","Phone number"),"phone",{type:"tel",dir:"ltr",autoComplete:"tel"})}</>}{submit(mode==="restore"?"استرجاع":"إنشاء الكارت",mode==="restore"?"Restore card":"Create card")}</form><button className="link" onClick={()=>switchMode(mode==="restore"?"card":"restore")}>{mode==="restore"?t("إنشاء كارت جديد","Create a new card"):t("عندي كارت بالفعل","I already have a card")}</button></section>:<section><h2>{count>=goal?t("مكافأتك مستنياك","Your reward is waiting"):t("زيارتك الجاية","Your next visit")}</h2><p>{count>=goal?t("ورّي كود العضوية للاستقبال في الزيارة التالية لتأكيد الخدمة.","Show reception your member number on the next visit to redeem."):t("بعد الحساب، ورّي كارتك للاستقبال لتسجيل الزيارة. زيارة واحدة كل ٢٤ ساعة.","Show your card at checkout. One visit every 24 hours.")}</p><button className="link" onClick={()=>run(async()=>R((await post({action:"recovery"})).recovery))}>{t("عرض كود استرجاع الكارت","Show recovery code")}</button></section>}
 
@@ -93,10 +96,21 @@ export default function Home(){
  <button className="primary" disabled={busy||!!scanner} onClick={()=>S("visit")}>{t("مسح كارت العميل","Scan customer card")}</button>{" "}
  <button className="link" disabled={busy||!!scanner} onClick={()=>S("reward")}>{t("مسح كارت للمكافأة","Scan card for redemption")}</button>
  {scanner&&<div><CardScanner label={t("كاميرا مسح الكارت","Card scanner camera")} onRead={scanCard} onError={()=>{S("");N("camera")}}/><button className="link" onClick={()=>S("")}>{t("إغلاق الكاميرا","Close camera")}</button></div>}
- <form onSubmit={form(async f=>{Q(null);Q((await post({action:"lookup",...f})).record)})}>
+ <form onSubmit={form(async f=>{Q(null);SV([]);const found=await post({action:"lookup",...f});Q(found.record);SV(found.services||[])})}>
  {input(t("كود العضوية","Member number"),"id",{value:code,onChange:e=>{C(e.target.value);Q(null)},dir:"ltr"})}{submit("عرض الكارت","Find card")}
  </form>
- {record&&<form onSubmit={form(async f=>{const r=await post({action:"redeem",id:record.id,last:record.last,...f});Q(r.record);N(r.notice);W(r.walletSynced===false)})}>
+ {record&&serviceList.length>0&&<div className="desk-services">
+  <div className="desk-services-head"><strong>{record.name}</strong><span dir="ltr">{record.id}</span></div>
+  {svcState.map(item=><div key={item.id} className={"desk-service"+(item.goal&&item.stamps>=item.goal?" done":"")}>
+   <div className="svc-line"><span>{item.name}</span><small>{item.rewardText||reward}</small></div>
+   <div className="svc-dots-row"><div className="svc-dots">{Array.from({length:item.goal||goal},(_,i)=><i key={i} className={i<item.stamps?"on":""}/>)}</div><b>{item.stamps} / {item.goal||goal}</b></div>
+   <div className="svc-actions">
+    {item.goal>0&&item.stamps>=item.goal?<button type="button" className="primary" disabled={busy} onClick={()=>run(async()=>{const r=await post({action:"serviceRedeem",id:record.id,serviceId:item.id});Q(r.record);SV(r.services||[]);N(r.notice);W(r.walletSynced===false)})}>{t("صرف المكافأة","Redeem reward")}</button>
+    :<button type="button" className="link" disabled={busy} onClick={()=>run(async()=>{const r=await post({action:"serviceVisit",id:record.id,serviceId:item.id});Q(r.record);SV(r.services||[]);N(r.notice);W(r.walletSynced===false)})}>{t("+ ختم","+ stamp")}</button>}
+   </div>
+  </div>)}
+ </div>}
+ {record&&serviceList.length===0&&<form onSubmit={form(async f=>{const r=await post({action:"redeem",id:record.id,last:record.last,...f});Q(r.record);N(r.notice);W(r.walletSynced===false)})}>
  <strong>{record.name} · {record.stamps}/{goal}</strong>
  <p>{record.stamps>=goal?t("المكافأة مفتوحة","Reward unlocked"):t("المكافأة لسه مش مكتملة","Reward still locked")}</p>
  {record.stamps>=goal&&<><p>{reward}</p><label>{t("الخدمة","Service")}<select name="service"><option value="hair">{t("براشينج للشعر","Hair brushing")}</option><option value="pedi">{t("باديكير","Pedicure")}</option></select></label>
