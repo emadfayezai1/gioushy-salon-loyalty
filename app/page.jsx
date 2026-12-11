@@ -535,4 +535,4 @@ function CardWizard({shopName,onDone,busy}){
    </section>}
   </div>
  </div>;
-  }
+}
