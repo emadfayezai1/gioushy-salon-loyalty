@@ -325,7 +325,7 @@ export default function Home(){
  // markup, which would flash the old Gioshy landing before hydration.
  if(!loaded)return <main className="boot"><span className="boot-mark">EF</span><p>{t("لحظة…","One moment…")}</p></main>;
  const onPlatformRoot=!tenant()&&!scanProgram&&!visitKey();
- if(loaded&&onPlatformRoot&&!data.staff&&!data.member&&mode!=="admin")return <><header className="landing-head"><span className="landing-brand"><span className="landing-brand-mark">EF</span>{data.platform?.name||"EF Stamp"}</span><button className="lang" onClick={()=>{E(!en);localStorage.setItem("lang",en?"ar":"en")}}>{en?"العربية":"English"}</button></header><Landing t={t} en={en} platform={data.platform?.name||"EF Stamp"} onDone={()=>refresh().catch(()=>{})}/></>;
+ if(loaded&&onPlatformRoot&&!data.staff&&!data.member&&mode!=="admin")return <><header className="landing-head"><span className="landing-brand"><span className="landing-brand-mark">EF</span>{data.platform?.name||"EF Stamp"}</span><a className="head-signin" href="/app">{t("دخول","Sign in")}</a><button className="lang" onClick={()=>{E(!en);localStorage.setItem("lang",en?"ar":"en")}}>{en?"العربية":"English"}</button></header><Landing t={t} en={en} platform={data.platform?.name||"EF Stamp"} onDone={()=>refresh().catch(()=>{})}/></>;
  // The customer page for a business (never the platform root): a focused join
  // screen, then the card. No marketing chrome in front of a customer.
  const tenantSlug=(()=>{try{return /^\/c\/([a-z0-9-]{1,40})/i.exec(location.pathname||"")?.[1]||""}catch{return ""}})();
