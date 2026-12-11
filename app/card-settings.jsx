@@ -1,5 +1,5 @@
 "use client";
-import {useMemo,useState} from "react";
+import {useEffect,useMemo,useState} from "react";
 
 const COLOR_PRESETS=["#2A2823","#7A1F4F","#F2540D","#DC2626","#D97706","#16A34A","#0D9488","#2563EB","#7C3AED","#DB2777","#18181B","#78350F"];
 const TEXT_PRESETS=["#FFF5E2","#FFFFFF","#18181B","#FEF3C7","#1E3A8A"];
@@ -12,7 +12,12 @@ const MESSAGES={
  savedWalletPending:"اتحفظ على الموقع. تعذّر تحديث Google Wallet دلوقتي، جرّب تحفظ تاني بعد شوية.",
  details:"راجع القيم المدخلة.",
  network:"تعذّر الاتصال. جرّب تاني.",
- auth:"الجلسة انتهت. سجّل دخول الاستقبال تاني."
+ auth:"الجلسة انتهت. سجّل دخول الاستقبال تاني.",
+ serviceSaved:"الخدمة اتحفظت.",
+ serviceDeleted:"الخدمة اتشالت.",
+ hasStamps:"مش هينفع تمسح خدمة ليها أختام عند عملاء. اقفلها بدل ما تمسحها.",
+ missing:"الخدمة مش موجودة. حدّث الصفحة وجرّب تاني.",
+ serviceName:"اكتب اسم الخدمة الأول."
 };
 
 function Sheet({title,helper,onClose,children}){
@@ -43,9 +48,17 @@ export default function CardSettings({program,programs,onSaved,onBack,onNotify})
  const [status,setStatus]=useState("");
  const [busy,setBusy]=useState(false);
  const [side,setSide]=useState("front");
+ const [services,setServices]=useState([]);
+ const [previewService,setPreviewService]=useState("");
+ const [svc,setSvc]=useState({id:"",name:"",goal:0,rewardText:"",active:true});
+ const [svcStatus,setSvcStatus]=useState("");
  const dirty=useMemo(()=>JSON.stringify(draft)!==JSON.stringify(saved),[draft,saved]);
  const goal=Math.min(20,Math.max(1,Number(draft.goal)||5));
- const sample=Math.min(goal,2);
+ const shownServices=services.filter(item=>item.active!==false);
+ const shown=shownServices.find(item=>item.id===previewService)||shownServices[0]||null;
+ const passGoal=shown?Math.min(20,Math.max(1,Number(shown.goal)||goal)):goal;
+ const passReward=shown?(shown.rewardText||draft.rewardText):draft.rewardText;
+ const sample=Math.min(passGoal,2);
  const set=(field,value)=>setDraft(current=>({...current,[field]:value}));
  const cooldownLine=(Number(draft.cooldownHours)||24)===24?"زيارة واحدة كل يوم":"زيارة واحدة كل "+draft.cooldownHours+" ساعة";
 
@@ -62,11 +75,56 @@ export default function CardSettings({program,programs,onSaved,onBack,onNotify})
   finally{setBusy(false)}
  }
 
+ async function call(body){
+  const response=await fetch("/api/loyalty",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({programId:draft.id,...body})});
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok)throw Error(result.error||"network");
+  return result;
+ }
+
+ useEffect(()=>{call({action:"services"}).then(result=>setServices(result.services||[])).catch(()=>{})},[draft.id]);
+
+ async function saveService(){
+  if(!svc.name.trim()){setSvcStatus("serviceName");return}
+  setBusy(true);setSvcStatus("");
+  try{
+   const result=await call({action:"serviceSave",service:{id:svc.id||undefined,name:svc.name,goal:Number(svc.goal)||0,rewardText:svc.rewardText,active:svc.active!==false}});
+   setServices(result.services||[]);
+   setSvc({id:"",name:"",goal:0,rewardText:"",active:true});
+   setSvcStatus("serviceSaved");
+   onSaved?.();
+  }catch(error){setSvcStatus(MESSAGES[error.message]?error.message:"network")}
+  finally{setBusy(false)}
+ }
+
+ async function saveServiceActive(item){
+  setBusy(true);setSvcStatus("");
+  try{
+   const result=await call({action:"serviceSave",service:{id:item.id,name:item.name,goal:item.goal||0,rewardText:item.rewardText||"",active:!item.active}});
+   setServices(result.services||[]);
+   setSvcStatus("serviceSaved");
+   onSaved?.();
+  }catch(error){setSvcStatus(MESSAGES[error.message]?error.message:"network")}
+  finally{setBusy(false)}
+ }
+
+ async function removeService(item){
+  setBusy(true);setSvcStatus("");
+  try{
+   const result=await call({action:"serviceDelete",serviceId:item.id});
+   setServices(result.services||[]);
+   if(previewService===item.id)setPreviewService("");
+   setSvcStatus("serviceDeleted");
+   onSaved?.();
+  }catch(error){setSvcStatus(MESSAGES[error.message]?error.message:"network")}
+  finally{setBusy(false)}
+ }
+
  const rowCounts=(()=>{
   let perRow=Number(draft.stampsPerRow)||0;
-  if(!perRow)perRow=draft.cardLayout==="two-rows"?Math.ceil(goal/2):goal;
+  if(!perRow)perRow=draft.cardLayout==="two-rows"?Math.ceil(passGoal/2):passGoal;
   const out=[];
-  for(let left=goal;left>0;left-=perRow)out.push(Math.min(perRow,left));
+  for(let left=passGoal;left>0;left-=perRow)out.push(Math.min(perRow,left));
   return out;
  })();
  const stampRow=(()=>{
@@ -96,6 +154,9 @@ export default function CardSettings({program,programs,onSaved,onBack,onNotify})
   <div className="editor-grid">
    <div className="editor-preview">
     <div className="preview-caption">دوس على أي جزء في الكارت عشان تغيّره</div>
+    {shownServices.length>0&&<div className="svc-tabs" role="tablist" aria-label="خدمات الكارت">
+     {shownServices.map(item=><button key={item.id} type="button" role="tab" aria-selected={shown?.id===item.id} className={"svc-tab"+(shown?.id===item.id?" active":"")} onClick={()=>setPreviewService(item.id)}>{item.name}</button>)}
+    </div>}
     {side==="front"?<div className="pass" style={{background:draft.color,color:draft.textColor}}>
      <div className="pass-top">
       <button className="pass-logo" type="button" onClick={()=>setSheet("identity")}>
@@ -109,8 +170,8 @@ export default function CardSettings({program,programs,onSaved,onBack,onNotify})
       <div className="pass-scan" onClick={event=>{event.stopPropagation();setSheet("rules")}}><span>{draft.scanCaption||"امسح للختم"}</span><i>▣</i></div>
      </button>
      <div className="pass-bottom">
-      <button className="pass-reward" type="button" onClick={()=>setSheet("stamps")}><small>{draft.rewardLabel||"المكافأة"}</small><b>{draft.rewardText||"اسم المكافأة"}</b></button>
-      <button className="pass-count" type="button" onClick={()=>setSheet("stamps")}><small>{draft.stampsLabel||"الأختام"}</small><b>{sample} / {goal}</b></button>
+      <button className="pass-reward" type="button" onClick={()=>setSheet("stamps")}><small>{draft.rewardLabel||"المكافأة"}</small><b>{passReward||"اسم المكافأة"}</b></button>
+      <button className="pass-count" type="button" onClick={()=>setSheet("stamps")}><small>{shown?shown.name:draft.stampsLabel||"الأختام"}</small><b>{sample} / {passGoal}</b></button>
      </div>
      <div className="pass-qr"><img src="/api/loyalty?qr" alt="رمز QR" onError={event=>{event.currentTarget.style.display="none"}}/></div>
     </div>:<div className="pass pass-back" style={{background:draft.color,color:draft.textColor}}>
@@ -146,6 +207,9 @@ export default function CardSettings({program,programs,onSaved,onBack,onNotify})
     </button>
     <button className="group" type="button" onClick={()=>setSheet("rules")}>
      <span><b>القواعد والنصوص</b><small>المدة بين الزيارات والعرض والنصوص</small></span><em>{cooldownLine}</em>
+    </button>
+    <button className="group" type="button" onClick={()=>setSheet("services")}>
+     <span><b>الخدمات</b><small>كل خدمة بختمها ومكافأتها</small></span><em>{shownServices.length?shownServices.length+" خدمة":"خدمة واحدة"}</em>
     </button>
     <button className="group" type="button" onClick={()=>setSheet("notify")}>
      <span><b>الإشعارات</b><small>ابعت عرض لحاملي الكارت</small></span><em>عرض</em>
@@ -263,6 +327,32 @@ export default function CardSettings({program,programs,onSaved,onBack,onNotify})
    <Field label="عنوان سطر العرض في Wallet" hint="عنوان سطر العرض في Google Wallet.">
     <input value={draft.offerLabel} maxLength={24} onChange={event=>set("offerLabel",event.target.value)}/>
    </Field>
+  </Sheet>}
+
+  {sheet==="services"&&<Sheet title="الخدمات" helper="كل خدمة بتاخد أختامها لوحدها، وعميل واحد ممكن يجمع في أكتر من خدمة." onClose={()=>setSheet("")}>
+   {services.length===0&&<p className="editor-note">مفيش خدمات متسجلة. الكارت شغال بالأختام العادية لحد ما تضيف خدمة.</p>}
+   {services.map(item=><div key={item.id} className={"svc-row"+(item.active?"":" off")}>
+    <div className="svc-row-main"><b>{item.name}</b><small>{item.goal||goal} ختم · {item.rewardText||draft.rewardText||"بدون مكافأة"}{item.active?"":" · مقفولة"}</small></div>
+    <div className="svc-row-actions">
+     <button type="button" className="chip-btn" onClick={()=>setSvc({id:item.id,name:item.name,goal:item.goal||0,rewardText:item.rewardText||"",active:item.active})}>تعديل</button>
+     <button type="button" className="chip-btn" disabled={busy} onClick={()=>saveServiceActive(item)}>{item.active?"قفل":"تفعيل"}</button>
+     <button type="button" className="chip-btn danger" disabled={busy} onClick={()=>removeService(item)}>مسح</button>
+    </div>
+   </div>)}
+   <Field label={svc.id?"تعديل خدمة":"خدمة جديدة"} hint="اسم الخدمة زي «براشينج» أو «باديكير»، وعدد الأختام اللي بتكملها.">
+    <input value={svc.name} maxLength={40} onChange={event=>setSvc(current=>({...current,name:event.target.value}))} placeholder="مثال: براشينج للشعر"/>
+   </Field>
+   <Field label="عدد الأختام" hint="سيبه 0 عشان يستخدم عدد أختام الكارت.">
+    <input type="number" min="0" max="20" value={svc.goal} onChange={event=>setSvc(current=>({...current,goal:Number(event.target.value)}))}/>
+   </Field>
+   <Field label="مكافأة الخدمة" hint="سيبه فاضي عشان يستخدم مكافأة الكارت.">
+    <input value={svc.rewardText} maxLength={80} onChange={event=>setSvc(current=>({...current,rewardText:event.target.value}))} placeholder={draft.rewardText||"مثال: براشينج مجاني"}/>
+   </Field>
+   <div className="svc-form-actions">
+    {svc.id&&<button type="button" className="link" onClick={()=>setSvc({id:"",name:"",goal:0,rewardText:"",active:true})}>خدمة جديدة بدل التعديل</button>}
+    <button type="button" className="primary" disabled={busy} onClick={saveService}>{svc.id?"حفظ الخدمة":"إضافة الخدمة"}</button>
+   </div>
+   {svcStatus&&<aside role="status" className="save-status">{MESSAGES[svcStatus]||svcStatus}</aside>}
   </Sheet>}
 
   {sheet==="notify"&&<Sheet title="الإشعارات" helper="ابعت عرض مؤقت لكل حاملي الكارت على Google Wallet." onClose={()=>setSheet("")}>
