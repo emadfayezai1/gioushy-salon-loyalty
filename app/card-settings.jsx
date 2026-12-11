@@ -32,7 +32,10 @@ const MESSAGES={
  couponDeleted:"الكوبون اتشال.",
  hasClaims:"مش هينفع تمسح كوبون استلمه عملاء. اقفله بدل ما تمسحه.",
  couponName:"اكتب عنوان الكوبون الأول.",
- couponItem:"اكتب الهدية أو القيمة."
+ couponItem:"اكتب الهدية أو القيمة.",
+ tierSaved:"المستوى اتحفظ.",
+ tierDeleted:"المستوى اتشال.",
+ tierName:"اكتب اسم المستوى الأول."
 };
 
 function Sheet({title,helper,onClose,children}){
@@ -70,6 +73,9 @@ export default function CardSettings({program,programs,onSaved,onBack,onNotify})
  const [coupons,setCoupons]=useState([]);
  const [cp,setCp]=useState({id:"",name:"",kind:"item",value:0,itemText:"",terms:"",days:0,maxClaims:0});
  const [cpStatus,setCpStatus]=useState("");
+ const [tiers,setTiers]=useState([]);
+ const [tier,setTier]=useState({id:"",name:"",threshold:0,perk:""});
+ const [tierStatus,setTierStatus]=useState("");
  const dirty=useMemo(()=>JSON.stringify(draft)!==JSON.stringify(saved),[draft,saved]);
  const goal=Math.min(20,Math.max(1,Number(draft.goal)||5));
  const shownServices=services.filter(item=>item.active!==false);
@@ -102,6 +108,29 @@ export default function CardSettings({program,programs,onSaved,onBack,onNotify})
 
  useEffect(()=>{call({action:"services"}).then(result=>setServices(result.services||[])).catch(()=>{})},[draft.id]);
  useEffect(()=>{call({action:"coupons"}).then(result=>setCoupons(result.coupons||[])).catch(()=>{})},[draft.id]);
+ useEffect(()=>{call({action:"tiers"}).then(result=>setTiers(result.tiers||[])).catch(()=>{})},[draft.id]);
+
+ async function saveTierRow(){
+  if(!tier.name.trim()){setTierStatus("tierName");return}
+  setBusy(true);setTierStatus("");
+  try{
+   const result=await call({action:"tierSave",tier:{id:tier.id||undefined,name:tier.name,threshold:Number(tier.threshold)||0,perk:tier.perk}});
+   setTiers(result.tiers||[]);
+   setTier({id:"",name:"",threshold:0,perk:""});
+   setTierStatus("tierSaved");
+  }catch(error){setTierStatus(MESSAGES[error.message]?error.message:"network")}
+  finally{setBusy(false)}
+ }
+
+ async function removeTierRow(item){
+  setBusy(true);setTierStatus("");
+  try{
+   const result=await call({action:"tierDelete",tierId:item.id});
+   setTiers(result.tiers||[]);
+   setTierStatus("tierDeleted");
+  }catch(error){setTierStatus(MESSAGES[error.message]?error.message:"network")}
+  finally{setBusy(false)}
+ }
 
  async function saveCoupon(){
   if(!cp.name.trim()){setCpStatus("couponName");return}
@@ -264,6 +293,9 @@ export default function CardSettings({program,programs,onSaved,onBack,onNotify})
     </button>
     <button className="group" type="button" onClick={()=>setSheet("referral")}>
      <span><b>الإحالات</b><small>كود دعوة لكل عميل ومكافأة للي بيجيب صاحبه</small></span><em>{REFERRAL_LABELS[draft.referralReward||"none"]}</em>
+    </button>
+    <button className="group" type="button" onClick={()=>setSheet("tiers")}>
+     <span><b>مستويات العملاء</b><small>مستويات بعدد الزيارات وكل مستوى بميزته</small></span><em>{tiers.length?tiers.length+" مستوى":"مفيش"}</em>
     </button>
     <button className="group" type="button" onClick={()=>setSheet("notify")}>
      <span><b>الإشعارات</b><small>ابعت عرض لحاملي الكارت</small></span><em>عرض</em>
@@ -437,6 +469,32 @@ export default function CardSettings({program,programs,onSaved,onBack,onNotify})
     <button type="button" className="primary" disabled={busy} onClick={saveService}>{svc.id?"حفظ الخدمة":"إضافة الخدمة"}</button>
    </div>
    {svcStatus&&<aside role="status" className="save-status">{MESSAGES[svcStatus]||svcStatus}</aside>}
+  </Sheet>}
+
+  {sheet==="tiers"&&<Sheet title="مستويات العملاء" helper="كل مستوى بيتفتح بعد عدد زيارات، وبيبان على كارت العميل وفي قايمة العملاء." onClose={()=>setSheet("")}>
+   {tiers.length===0&&<p className="editor-note">مفيش مستويات لسه. ضيف أول مستوى من تحت.</p>}
+   {tiers.map(item=><div key={item.id} className="svc-row">
+    <div className="svc-row-main"><b>{item.name}</b><small>بعد {item.threshold} زيارة{item.perk?" · "+item.perk:""}</small></div>
+    <div className="svc-row-actions">
+     <button type="button" className="chip-btn" onClick={()=>setTier({id:item.id,name:item.name,threshold:item.threshold,perk:item.perk})}>تعديل</button>
+     <button type="button" className="chip-btn danger" disabled={busy} onClick={()=>removeTierRow(item)}>مسح</button>
+    </div>
+   </div>)}
+   <Field label={tier.id?"تعديل مستوى":"مستوى جديد"} hint="اسم المستوى اللي العميل بيشوفه على كارت.">
+    <input value={tier.name} maxLength={40} onChange={event=>setTier(current=>({...current,name:event.target.value}))} placeholder="مثال: عميل دهبي"/>
+   </Field>
+   <Field label="عدد الزيارات" hint="لما العميل يوصل للعدد ده بيدخل المستوى.">
+    <input type="number" min="0" max="10000" value={tier.threshold} onChange={event=>setTier(current=>({...current,threshold:Number(event.target.value)}))}/>
+   </Field>
+   <Field label="ميزة المستوى" hint="سطر صغير بيظهر مع اسم المستوى، زي «خصم ١٠٪». اختياري.">
+    <input value={tier.perk} maxLength={80} onChange={event=>setTier(current=>({...current,perk:event.target.value}))}/>
+   </Field>
+   <div className="svc-form-actions">
+    {tier.id&&<button type="button" className="link" onClick={()=>setTier({id:"",name:"",threshold:0,perk:""})}>مستوى جديد بدل التعديل</button>}
+    <button type="button" className="primary" disabled={busy} onClick={saveTierRow}>{tier.id?"حفظ المستوى":"إضافة المستوى"}</button>
+   </div>
+   {tierStatus&&<aside role="status" className="save-status">{MESSAGES[tierStatus]||tierStatus}</aside>}
+   <p className="editor-note">المستويات بعدد الزيارات. مفيش مستويات بالمبلغ لأن الاستقبال مش بيسجل قيمة الفاتورة.</p>
   </Sheet>}
 
   {sheet==="referral"&&<Sheet title="الإحالات" helper="كل عميل بياخد كود دعوة من كارت. اللي ينضم بالكود بيتسجل تحت اسمه، وهو بياخد المكافأة اللي تحددها." onClose={()=>setSheet("")}>
