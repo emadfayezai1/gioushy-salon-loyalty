@@ -84,6 +84,10 @@ export default function Customers({program,onBack}){
       <small>آخر زيارة</small>
       <b>{when(customer.last)}</b>
      </div>
+     <div className="customer-meta">
+      <small>{customer.inviterName?"دعاه "+customer.inviterName:"دعوات"}</small>
+      <b>{customer.invited||0}</b>
+     </div>
      <code className="customer-code">{customer.id}</code>
     </div>)}
   </div>
