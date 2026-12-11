@@ -9,6 +9,11 @@ const BRAND_WIDE="https://raw.githubusercontent.com/emadfayezai1/gioushy-brand/m
 const COOLDOWN_PRESETS=[12,24,48,72];
 const MODE_LABELS={stamps:"كارت أختام",points:"كارت نقاط",discount:"كارت خصم"};
 const MODE_KEYS=["stamps","points","discount"];
+const MODE_HINTS={
+ stamps:"زيارة = ختم، ولما الكارت يكمل بياخد المكافأة.",
+ points:"كل زيارة بتضيف عدد نقاط، والمكافأة عند عدد نقاط معيّن.",
+ discount:"خصم ثابت لكل الأعضاء، من غير أختام ولا جمع."
+};
 const MESSAGES={
  saved:"اتحفظ على الموقع، واتظبط على Google Wallet.",
  savedWalletPending:"اتحفظ على الموقع. تعذّر تحديث Google Wallet دلوقتي، جرّب تحفظ تاني بعد شوية.",
@@ -271,8 +276,11 @@ export default function CardSettings({program,programs,onSaved,onBack,onNotify})
 
   {sheet==="mode"&&<Sheet title="نوع الكارت" helper="تغيير النوع بيغيّر شكل الكارت على تليفون العميل وطريقة جمع المكافأة." onClose={()=>setSheet("")}>
    <Field label="نوع الكارت" hint="الأختام: زيارة = ختم. النقاط: كل زيارة بتضيف عدد نقاط. الخصم: العضو بياخد نسبة خصم من غير ما يجمع حاجة.">
-    <div className="chips-row">{MODE_KEYS.map(key=>
-     <button key={key} type="button" className={"chip-btn"+((draft.mode||"stamps")===key?" active":"")} onClick={()=>set("mode",key)}>{MODE_LABELS[key]}</button>)}
+    <div className="mode-options">{MODE_KEYS.map(key=>
+     <button key={key} type="button" className={"mode-option"+((draft.mode||"stamps")===key?" active":"")} onClick={()=>set("mode",key)}>
+      <span><b>{MODE_LABELS[key]}</b><small>{MODE_HINTS[key]}</small></span>
+      <i className="mode-check" aria-hidden="true">{(draft.mode||"stamps")===key?"✓":""}</i>
+     </button>)}
     </div>
    </Field>
    {(draft.mode||"stamps")==="points"&&<>
