@@ -547,7 +547,7 @@ function CardWizard({shopName,onDone,busy}){
     </ul>
     <p className="wizard-note">بعد ما تجرّب الكارت هتكمّل الباقي: اللوجو بتاعك، ألوانك، مكان المحل.</p>
     <div className="wizard-actions"><button type="button" className="ghost" onClick={back}>رجوع</button>
-     <button type="button" className="primary" disabled={busy} onClick={()=>onDone({mode,rewardText:reward,goal,industry:preset?.key||""})}>
+     <button type="button" className="primary" disabled={busy} onClick={()=>onDone({mode,rewardText:reward,goal,industry:preset?.label||""})}>
       {busy?"لحظة…":"اعمل الكارت"}</button></div>
    </section>}
   </div>
