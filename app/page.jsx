@@ -207,7 +207,7 @@ function AppHome({t,en,data,onGo,save,busy}){
 }
 
 export default function Home(){
- const [setupTok,setSetupTok]=useState(""),[setupOn,setSetupOn]=useState(false),[setupDetail,setSetupDetail]=useState(""),[pw,setPw]=useState(""),[en,E]=useState(false),[data,D]=useState(empty),[mode,M]=useState("card"),[notice,N]=useState(""),[busy,B]=useState(false),[recovery,R]=useState(""),[record,Q]=useState(null),[loaded,L]=useState(false);
+ const [cc,setCc]=useState("+20"),[setupTok,setSetupTok]=useState(""),[setupOn,setSetupOn]=useState(false),[setupDetail,setSetupDetail]=useState(""),[pw,setPw]=useState(""),[en,E]=useState(false),[data,D]=useState(empty),[mode,M]=useState("card"),[notice,N]=useState(""),[busy,B]=useState(false),[recovery,R]=useState(""),[record,Q]=useState(null),[loaded,L]=useState(false);
  const [offerPreview,setOfferPreview]=useState(""),[offerResult,setOfferResult]=useState(null);
  const [scanner,S]=useState(""),[code,C]=useState(""),[walletWarning,W]=useState(false),[svcState,SV]=useState([]),[claim,setClaim]=useState(null),[origin,setOrigin]=useState(""),[gone,GONE]=useState(false),[scanProgram,setScanProgram]=useState(""),[staffOpen,setStaffOpen]=useState(false);
  const t=(a,b)=>en?b:a,m=data.member,goal=data.goal,count=m?.stamps||0;
@@ -315,6 +315,33 @@ export default function Home(){
  if(onApp&&!data.staff)return <AppAuth t={t} en={en} platform={data.platform?.name||"EF Stamp"} staffOpen={staffOpen} setStaffOpen={setStaffOpen}/>;
  const onPlatformRoot=!tenant()&&!scanProgram&&!visitKey();
  if(loaded&&onPlatformRoot&&!data.staff&&!data.member&&mode!=="admin")return <><header className="landing-head"><span className="landing-brand"><span className="landing-brand-mark">EF</span>{data.platform?.name||"EF Stamp"}</span><button className="lang" onClick={()=>{E(!en);localStorage.setItem("lang",en?"ar":"en")}}>{en?"العربية":"English"}</button></header><Landing t={t} en={en} platform={data.platform?.name||"EF Stamp"} onDone={()=>refresh().catch(()=>{})}/></>;
+ // The customer page for a business (never the platform root): a focused join
+ // screen, then the card. No marketing chrome in front of a customer.
+ const tenantSlug=(()=>{try{return /^\/c\/([a-z0-9-]{1,40})/i.exec(location.pathname||"")?.[1]||""}catch{return ""}})();
+ if(loaded&&tenantSlug&&!data.staff&&!data.member&&mode!=="admin"){
+  return <main className="join-page">
+   <header className="join-page-head">
+    <h1>{data.programName||data.shopName||""}</h1>
+    <p>{mode==="restore"?t("استرجع كارتك","Restore your card"):t("انضم لبرنامج الولاء","Join our rewards program today")}</p>
+   </header>
+   <form className="join-page-form" onSubmit={form(async fields=>{const phone=String(fields.phone||"").trim();const v=await post({action:mode==="restore"?"restore":"register",scan:sessionStorage.getItem("visit"),ref:sessionStorage.getItem("ref"),...fields,phone:mode==="restore"?phone:(cc==="+20"?phone:cc+phone.replace(/^0+/,""))});if(v.recovery)R(v.recovery);M("card");await refresh()})}>
+    {mode==="restore"?input(t("كود الاسترجاع","Recovery code"),"key"):<>
+     {input(t("الاسم الكامل","Full name"),"name",{maxLength:70,autoComplete:"name",placeholder:t("مثال: أحمد عاصم","e.g. Ahmed Assem")})}
+     <label>{t("رقم الموبايل","Phone number")}
+      <div className="join-phone">
+       <select value={cc} onChange={e=>setCc(e.target.value)} aria-label={t("كود الدولة","Country code")}>
+        <option value="+20">🇪🇬 +20</option><option value="+966">+966</option><option value="+971">+971</option><option value="+965">+965</option><option value="+974">+974</option><option value="+973">+973</option><option value="+962">+962</option><option value="+961">+961</option>
+       </select>
+       <input name="phone" type="tel" dir="ltr" required autoComplete="tel" placeholder="01xxxxxxxxx" onChange={e=>{e.target.dataset.cc=cc}}/>
+      </div>
+     </label>
+    </>}
+    <button className="primary" type="submit" disabled={busy||!loaded}>{mode==="restore"?t("استرجاع","Restore"):t("اعمل الكارت","Get my card")}</button>
+    <p className="join-terms">{t("بالضغط على الزر أنت موافق على الشروط وسياسة الخصوصية.","By adding this card you agree to our Terms and Privacy Policy.")}</p>
+   </form>
+   <button className="link join-switch" type="button" onClick={()=>switchMode(mode==="restore"?"card":"restore")}>{mode==="restore"?t("اعمل كارت جديد","Create a new card"):t("عندي كارت بالفعل","I already have a card")}</button>
+  </main>;
+ }
  if(gone)return <><main><section className="band gone-page"><span className="eyebrow">{t("مش موجودة","Not found")}</span><h1>{t("الصفحة دي مش موجودة","This page does not exist")}</h1><p>{t("الرابط ده مش تابع لأي محل على المنصة. اتأكد من اللينك، أو ابدأ من صفحة المنصة.","This link does not belong to a business on the platform. Check the link, or start from the platform page.")}</p><a className="primary" href="/">{t("صفحة المنصة","Platform page")}</a></section></main></>;
  const wizardOn=(()=>{try{return onApp&&data.staff&&new URLSearchParams(location.search).get("wizard")==="1"}catch{return false}})();
  if(wizardOn)return <CardWizard shopName={data.program?.shopName||data.programName} busy={busy}
