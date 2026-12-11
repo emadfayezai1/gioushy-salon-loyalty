@@ -5,6 +5,7 @@ import {policyFromProgram, publicPolicy} from "../../../lib/policy.mjs";
 import {addServiceStamp, deleteService, listServices, memberServiceState, saveService, serviceTotal} from "../../../lib/services.mjs";
 import {claimCoupon, deleteCoupon, listCoupons, lookupClaim, memberCoupons, redeemClaim, saveCoupon} from "../../../lib/coupons.mjs";
 import {findInviter, invitedCount, linkReferral, memberInviteCode, referralMap} from "../../../lib/referrals.mjs";
+import {deleteTier, listTiers, memberVisits, saveTier, tierFor, visitMap} from "../../../lib/tiers.mjs";
 import {PIN_COOKIE, cleanPin, listStaff, loginOwner, loginPin, ownerAccount, recordVisit, saveOwnerAccount, saveStaff, staffFromCookie, staffStats} from "../../../lib/staff.mjs";
 import {database} from "../../../lib/db.mjs";
 import {env} from "cloudflare:workers";
@@ -97,6 +98,7 @@ async function state(req,program){
   services:card?await memberServiceState(env,program.id,card.id):[],
   coupons:card?await memberCoupons(env,program.id,card.id):[],
   invite:card?{code:(await memberInviteCode(env,program.id,card.id)).code||"",invited:await invitedCount(env,program.id,card.id)}:null,
+  tier:card?tierFor(await listTiers(env,program.id),await memberVisits(env,program.id,card.id)):null,
   staff:isStaff,
   tableQr:!!program.tableKey,
   owner,
@@ -110,6 +112,7 @@ async function state(req,program){
   body.program=programForStaff(program);
   body.serviceList=await listServices(env,program.id);
   body.couponList=await listCoupons(env,program.id);
+  body.tierList=await listTiers(env,program.id);
   if(owner||person?.role==="owner")body.ownerAccount=await ownerAccount(env,program.id);
   if(owner)body.programs=(await listPrograms(env)).map(programForStaff);
  }
@@ -265,6 +268,18 @@ export async function POST(req){
   return json({code:result.code,expires:result.expires,coupons:await memberCoupons(env,program.id,holder.id)});
  }
  if(!(await manager(req,program)))return fail("auth",403);
+ if(b.action==="tiers")return json({tiers:await listTiers(env,program.id)});
+ if(b.action==="tierSave"){
+  const input=b.tier&&typeof b.tier==="object"?b.tier:b;
+  const result=await saveTier(env,program.id,input);
+  if(result.error)return fail(result.error,result.error==="missing"?404:400);
+  return json({tier:result.tier,tiers:await listTiers(env,program.id)});
+ }
+ if(b.action==="tierDelete"){
+  const result=await deleteTier(env,program.id,b.tierId);
+  if(result.error)return fail(result.error,result.error==="missing"?404:400);
+  return json({deleted:true,tiers:await listTiers(env,program.id)});
+ }
  if(b.action==="coupons")return json({coupons:await listCoupons(env,program.id)});
  if(b.action==="couponSave"){
   const input=b.coupon&&typeof b.coupon==="object"?b.coupon:b;
@@ -323,7 +338,12 @@ export async function POST(req){
   sql+=" ORDER BY last DESC,name,id LIMIT 200";
   const {results}=await db.prepare(sql).bind(...binds).all();
   const {byId,nameById}=await referralMap(env,program.id);
-  const customers=(results||[]).map(row=>({...row,invited:byId[row.id]?.invited||0,inviterName:nameById[byId[row.id]?.invitedBy]||"",inviterId:byId[row.id]?.invitedBy||""}));
+  const tiers=await listTiers(env,program.id);
+  const visits=await visitMap(env,program.id);
+  const customers=(results||[]).map(row=>{
+   const tier=tiers.length?tierFor(tiers,visits[row.id]||0).current:null;
+   return {...row,invited:byId[row.id]?.invited||0,inviterName:nameById[byId[row.id]?.invitedBy]||"",inviterId:byId[row.id]?.invitedBy||"",tierName:tier?.name||"",visits:visits[row.id]||0};
+  });
   return json({customers,counts:counts||{},goal:policy.goal,shopName:program.shopName,segment});
  }
  if(b.action==="programSave"){
