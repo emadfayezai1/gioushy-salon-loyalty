@@ -530,3 +530,55 @@ main:has(.hero),main:has(.hero) *{min-width:0}
 main:has(.hero) .hero-copy h1{overflow-wrap:anywhere}
 /* The hero already carries the Wallet button; the old full-width bar below it is a duplicate. */
 main:has(.hero) .hero-wallet{display:none}
+
+/* Reference palette: cream page, white cards, orange as the loud colour. */
+:root{--cream:#fff9f3;--orange:#f2691f;--orange-deep:#e2570f;--stone:#eee2d6;--stone-ink:#7c7267}
+body{background:var(--cream)}
+main:has(.hero){max-width:1200px}
+.site-nav{background:rgba(255,249,243,.94);border-bottom:1px solid var(--stone)}
+.nav-brand{color:#231f1c}
+.nav-brand small{color:var(--stone-ink)}
+.nav-links a{color:#6f665c}
+.nav-links a:hover{color:var(--orange)}
+.nav-cta{background:var(--orange);color:#fff;box-shadow:0 10px 24px -14px rgba(242,105,31,.9)}
+.nav-cta:hover{background:var(--orange-deep)}
+.hero-copy .eyebrow{color:#b4530f;background:#fff1e6;border-color:#ffd9bf}
+.hero-copy h1{color:#1f1b17}
+.hero .lede{color:#6f665c}
+.hero-cta .primary{background:var(--orange);color:#fff;box-shadow:0 14px 30px -18px rgba(242,105,31,.95)}
+.hero-cta .primary:hover{background:var(--orange-deep)}
+.hero-cta .ghost{border-color:var(--stone);color:#231f1c;background:#fff}
+.hero-note{color:var(--stone-ink)}
+.phone-frame{background:linear-gradient(160deg,#2b2723,#151312);box-shadow:0 30px 60px -34px rgba(40,30,20,.65),0 4px 14px rgba(40,30,20,.1)}
+main:has(.hero) .band{background:rgba(255,255,255,.86);border-color:var(--stone);border-radius:22px}
+.band-head .eyebrow{color:#b4530f;background:#fff1e6;border-color:#ffd9bf}
+.band-head h2{color:#1f1b17}
+.step,.feature,.fact,.faq article{background:#fff;border-color:var(--stone);border-radius:16px}
+.step i{background:var(--orange);color:#fff}
+.step h3,.feature h3,.fact b,.faq h3,.compare-col h3{color:#1f1b17}
+.step p,.feature p,.faq p,.fact small{color:#6f665c}
+.chip.gold{background:#fff1e6;color:#d2691e}
+.chip.green{background:#e9f7ee;color:#2f7d51}
+.chip.blue{background:#e9f0fd;color:#2f5aa8}
+.chip.purple{background:#f3ebfd;color:#6b46a8}
+.chip.amber{background:#fdf1dd;color:#b0711c}
+.compare-col.bad{background:#fdeeeb;border-color:#f6d5cd}
+.compare-col.bad h3{color:#c0392b}
+.compare-col.good{background:#ecf7f0;border-color:#cfe9d9}
+.compare-col.good h3{color:#2f7d51}
+.compare-col li{color:#4b433b}
+.cta-band{background:linear-gradient(115deg,#ff7a1a,#f2621a 62%,#e2570f);color:#fff;box-shadow:0 22px 44px -30px rgba(226,87,15,.9)}
+.cta-band h2{color:#fff}
+.cta-band p{color:rgba(255,255,255,.88)}
+.cta-btn{background:#fff;color:#b4530f;box-shadow:0 10px 22px -16px rgba(0,0,0,.5)}
+.cta-btn:hover{background:#fff5ec}
+main:has(.hero) > section#join,main:has(.hero) > section{border-color:var(--stone)}
+main:has(.hero) input{border-color:var(--stone)}
+main:has(.hero) .primary{background:var(--orange)}
+main:has(.hero) .primary:hover{background:var(--orange-deep)}
+main:has(.hero) footer{border-top-color:var(--stone);color:var(--stone-ink)}
+main:has(.hero) .link{color:var(--stone-ink)}
+main:has(.hero) > .wallet{display:none}
+main:has(.hero) .cta-band{background:linear-gradient(115deg,#ff7a1a,#f2621a 62%,#e2570f)!important;color:#fff!important;border:0}
+main:has(.hero) .cta-band h2{color:#fff!important}
+main:has(.hero) .cta-band p{color:rgba(255,255,255,.9)!important}
