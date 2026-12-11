@@ -114,7 +114,7 @@ async function state(req,program){
   setupOpen:!(await ownerAccount(env,program.id)),
   programName:program.name,
   platform:{name:platformName(env)},
-  build:"tenancy-5"
+  build:"tenancy-6"
  };
  if(isStaff){
   body.program=programForStaff(program);
@@ -323,7 +323,7 @@ export async function POST(req){
       await db.prepare("UPDATE programs SET google_class_id=? WHERE id=?").bind(walletClass.classId,created.program.id).run();
     }
   }catch{}
-  return json({ok:true,programId:created.program.id,slug:created.slug,walletClass:walletClass?.ok?{ready:true,review:"pending"}:{ready:false,reason:walletClass?.reason||"unknown"},platform:{name:platformName(env)}});
+  return json({ok:true,programId:created.program.id,slug:created.slug,walletClass:walletClass?.ok?{ready:true,review:"pending",classId:walletClass.classId,created:walletClass.created}:{ready:false,reason:walletClass?.reason||"unknown"},platform:{name:platformName(env)}});
  }
  if(b.action==="register"){
   const name=String(b.name||"").trim(), phone=String(b.phone||"").replace(/[\s()-]/g,"").replace(/^\+20/,"0").replace(/^0020/,"0");
@@ -462,6 +462,13 @@ export async function POST(req){
    return {...row,invited:byId[row.id]?.invited||0,inviterName:nameById[byId[row.id]?.invitedBy]||"",inviterId:byId[row.id]?.invitedBy||"",tierName:tier?.name||"",visits:visits[row.id]||0};
   });
   return json({customers,counts:counts||{},goal:policy.goal,shopName:program.shopName,segment});
+ }
+ if(b.action==="businessClose"){
+  // Closing a business takes its public page off the platform. Nothing is
+  // deleted, so it can be reopened by support if it was a mistake.
+  if(!(owner||person?.role==="owner"))return fail("forbidden",403);
+  await db.prepare("UPDATE programs SET active=0 WHERE id=?").bind(program.id).run();
+  return json({ok:true,closed:true},200,session(PIN_COOKIE,"",0));
  }
  if(b.action==="editorSave"){
   // One commit for the whole editor: the program fields plus the service rows
