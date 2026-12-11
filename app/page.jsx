@@ -313,6 +313,14 @@ export default function Home(){
    <button key={key} type="button" className={"shell-tab"+(mode===key?" active":"")} disabled={key!=="admin"&&key!=="settings"&&data.staffRole!=="owner"} onClick={()=>M(key)}>{label}</button>)}
  </nav>:null;
  if(onApp&&!data.staff)return <AppAuth t={t} en={en} platform={data.platform?.name||"EF Stamp"} staffOpen={staffOpen} setStaffOpen={setStaffOpen}/>;
+ useEffect(()=>{
+  try{
+   const slug=(/^\/c\/([a-z0-9-]{1,40})/i.exec(location.pathname||"")||[])[1]||"";
+   const app=/^\/app(\/|$)/i.test(location.pathname||"");
+   const shop=data.programName||data.shopName||"";
+   document.title=slug?(shop||"EF Stamp")+" | كارت الولاء":app?("لوحة التحكم | "+(data.platform?.name||"EF Stamp")):(data.platform?.name||"EF Stamp")+" | كروت ولاء للمحلات";
+  }catch(e){}
+ },[data.programName,data.shopName,data.platform]);
  const onPlatformRoot=!tenant()&&!scanProgram&&!visitKey();
  if(loaded&&onPlatformRoot&&!data.staff&&!data.member&&mode!=="admin")return <><header className="landing-head"><span className="landing-brand"><span className="landing-brand-mark">EF</span>{data.platform?.name||"EF Stamp"}</span><button className="lang" onClick={()=>{E(!en);localStorage.setItem("lang",en?"ar":"en")}}>{en?"العربية":"English"}</button></header><Landing t={t} en={en} platform={data.platform?.name||"EF Stamp"} onDone={()=>refresh().catch(()=>{})}/></>;
  // The customer page for a business (never the platform root): a focused join
@@ -640,4 +648,4 @@ function CardWizard({shopName,programId,onDone,busy}){
    </section>}
   </div>
  </div>;
-  }
+}
