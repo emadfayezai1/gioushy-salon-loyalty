@@ -126,9 +126,11 @@ async function state(req,program){
   appleUpdates:appleUpdatesReady(env),
   setupOpen:!(await ownerAccount(env,program.id)),
   programName:program.name,
+  shopName:program.shopName,
+  industry:program.industry||"",
   slug:program.slug,
   platform:{name:platformName(env)},
-  build:"tenancy-14"
+  build:"tenancy-15"
  };
  if(isStaff){
   body.program=programForStaff(program);
