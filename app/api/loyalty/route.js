@@ -127,7 +127,7 @@ async function state(req,program){
   setupOpen:!(await ownerAccount(env,program.id)),
   programName:program.name,
   platform:{name:platformName(env)},
-  build:"tenancy-10"
+  build:"tenancy-11"
  };
  if(isStaff){
   body.program=programForStaff(program);
@@ -343,7 +343,11 @@ export async function POST(req){
       await db.prepare("UPDATE programs SET google_class_id=? WHERE id=?").bind(walletClass.classId,created.program.id).run();
     }
   }catch{}
-  return json({ok:true,programId:created.program.id,slug:created.slug,walletClass:walletClass?.ok?{ready:true,review:"pending",classId:walletClass.classId,created:walletClass.created}:{ready:false,reason:walletClass?.reason||"unknown",detail:String(walletClass?.detail||"").slice(0,240),status:walletClass?.status||0},platform:{name:platformName(env)}});
+  // Signing up is also signing in: the owner just chose the password, so they
+  // land on their own dashboard instead of being asked for it again.
+  const signed=await loginOwner(env,email,password).catch(()=>null);
+  const payload={ok:true,programId:created.program.id,slug:created.slug,walletClass:walletClass?.ok?{ready:true,review:"pending",classId:walletClass.classId,created:walletClass.created}:{ready:false,reason:walletClass?.reason||"unknown",detail:String(walletClass?.detail||"").slice(0,240),status:walletClass?.status||0},platform:{name:platformName(env)}};
+  return signed&&signed.token?json(payload,200,session(PIN_COOKIE,signed.token,28800)):json(payload);
  }
  if(b.action==="register"){
   const name=String(b.name||"").trim(), phone=String(b.phone||"").replace(/[\s()-]/g,"").replace(/^\+20/,"0").replace(/^0020/,"0");
