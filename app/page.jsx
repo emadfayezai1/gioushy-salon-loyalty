@@ -320,10 +320,10 @@ export default function Home(){
  const tenantSlug=(()=>{try{return /^\/c\/([a-z0-9-]{1,40})/i.exec(location.pathname||"")?.[1]||""}catch{return ""}})();
  if(loaded&&tenantSlug&&!data.staff&&!data.member&&mode!=="admin"){
   return <main className="join-page">
-   <header className="join-page-head">
+   <div className="join-page-head">
     <h1>{data.programName||data.shopName||""}</h1>
     <p>{mode==="restore"?t("استرجع كارتك","Restore your card"):t("انضم لبرنامج الولاء","Join our rewards program today")}</p>
-   </header>
+   </div>
    <form className="join-page-form" onSubmit={form(async fields=>{const phone=String(fields.phone||"").trim();const v=await post({action:mode==="restore"?"restore":"register",public:true,scan:sessionStorage.getItem("visit"),ref:sessionStorage.getItem("ref"),...fields,phone:mode==="restore"?phone:(cc==="+20"?phone:cc+phone.replace(/^0+/,""))});if(v.recovery)R(v.recovery);M("card");await refresh()})}>
     {mode==="restore"?input(t("كود الاسترجاع","Recovery code"),"key"):<>
      {input(t("الاسم الكامل","Full name"),"name",{maxLength:70,autoComplete:"name",placeholder:t("مثال: أحمد عاصم","e.g. Ahmed Assem")})}
@@ -346,10 +346,10 @@ export default function Home(){
  if(loaded&&tenantSlug&&!data.staff&&data.member&&mode!=="admin"){
   const filledCount=Math.min(count,goal);
   return <main className="card-page">
-   <header className="join-page-head">
+   <div className="join-page-head">
     <h1>{data.programName||data.shopName||""}</h1>
     <p>{data.member.name}</p>
-   </header>
+   </div>
    <div className="card-page-pass">
     <div className="pass" style={{background:data.color||"#2A2823",color:data.textColor||"#FFF5E2"}}>
      <div className="pass-top">
