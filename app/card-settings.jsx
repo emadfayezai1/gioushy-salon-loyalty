@@ -9,6 +9,8 @@ const BRAND_WIDE="https://raw.githubusercontent.com/emadfayezai1/gioushy-brand/m
 const COOLDOWN_PRESETS=[12,24,48,72];
 const MODE_LABELS={stamps:"كارت أختام",points:"كارت نقاط",discount:"كارت خصم"};
 const MODE_KEYS=["stamps","points","discount"];
+const COUPON_KINDS={item:"منتج مجاني",percent:"خصم %",amount:"خصم مبلغ"};
+const couponLine=item=>item.kind==="percent"?item.value+"% خصم":item.kind==="amount"?item.value+" ج.م خصم":item.itemText;
 const MODE_HINTS={
  stamps:"زيارة = ختم، ولما الكارت يكمل بياخد المكافأة.",
  points:"كل زيارة بتضيف عدد نقاط، والمكافأة عند عدد نقاط معيّن.",
@@ -24,7 +26,12 @@ const MESSAGES={
  serviceDeleted:"الخدمة اتشالت.",
  hasStamps:"مش هينفع تمسح خدمة ليها أختام عند عملاء. اقفلها بدل ما تمسحها.",
  missing:"الخدمة مش موجودة. حدّث الصفحة وجرّب تاني.",
- serviceName:"اكتب اسم الخدمة الأول."
+ serviceName:"اكتب اسم الخدمة الأول.",
+ couponSaved:"الكوبون اتحفظ.",
+ couponDeleted:"الكوبون اتشال.",
+ hasClaims:"مش هينفع تمسح كوبون استلمه عملاء. اقفله بدل ما تمسحه.",
+ couponName:"اكتب عنوان الكوبون الأول.",
+ couponItem:"اكتب الهدية أو القيمة."
 };
 
 function Sheet({title,helper,onClose,children}){
@@ -59,6 +66,9 @@ export default function CardSettings({program,programs,onSaved,onBack,onNotify})
  const [previewService,setPreviewService]=useState("");
  const [svc,setSvc]=useState({id:"",name:"",goal:0,rewardText:"",active:true});
  const [svcStatus,setSvcStatus]=useState("");
+ const [coupons,setCoupons]=useState([]);
+ const [cp,setCp]=useState({id:"",name:"",kind:"item",value:0,itemText:"",terms:"",days:0,maxClaims:0});
+ const [cpStatus,setCpStatus]=useState("");
  const dirty=useMemo(()=>JSON.stringify(draft)!==JSON.stringify(saved),[draft,saved]);
  const goal=Math.min(20,Math.max(1,Number(draft.goal)||5));
  const shownServices=services.filter(item=>item.active!==false);
@@ -90,6 +100,30 @@ export default function CardSettings({program,programs,onSaved,onBack,onNotify})
  }
 
  useEffect(()=>{call({action:"services"}).then(result=>setServices(result.services||[])).catch(()=>{})},[draft.id]);
+ useEffect(()=>{call({action:"coupons"}).then(result=>setCoupons(result.coupons||[])).catch(()=>{})},[draft.id]);
+
+ async function saveCoupon(){
+  if(!cp.name.trim()){setCpStatus("couponName");return}
+  if(cp.kind==="item"&&!cp.itemText.trim()){setCpStatus("couponItem");return}
+  setBusy(true);setCpStatus("");
+  try{
+   const result=await call({action:"couponSave",coupon:{id:cp.id||undefined,name:cp.name,kind:cp.kind,value:Number(cp.value)||0,itemText:cp.itemText,terms:cp.terms,days:Number(cp.days)||0,maxClaims:Number(cp.maxClaims)||0,active:true}});
+   setCoupons(result.coupons||[]);
+   setCp({id:"",name:"",kind:"item",value:0,itemText:"",terms:"",days:0,maxClaims:0});
+   setCpStatus("couponSaved");
+  }catch(error){setCpStatus(MESSAGES[error.message]?error.message:"network")}
+  finally{setBusy(false)}
+ }
+
+ async function removeCoupon(item){
+  setBusy(true);setCpStatus("");
+  try{
+   const result=await call({action:"couponDelete",couponId:item.id});
+   setCoupons(result.coupons||[]);
+   setCpStatus("couponDeleted");
+  }catch(error){setCpStatus(MESSAGES[error.message]?error.message:"network")}
+  finally{setBusy(false)}
+ }
 
  async function saveService(){
   if(!svc.name.trim()){setSvcStatus("serviceName");return}
@@ -223,6 +257,9 @@ export default function CardSettings({program,programs,onSaved,onBack,onNotify})
     </button>
     <button className="group" type="button" onClick={()=>setSheet("services")}>
      <span><b>الخدمات</b><small>كل خدمة بختمها ومكافأتها</small></span><em>{shownServices.length?shownServices.length+" خدمة":"خدمة واحدة"}</em>
+    </button>
+    <button className="group" type="button" onClick={()=>setSheet("coupons")}>
+     <span><b>الكوبونات</b><small>عروض العميل بيستلمها ويستخدمها مرة واحدة</small></span><em>{coupons.length?coupons.length+" كوبون":"مفيش"}</em>
     </button>
     <button className="group" type="button" onClick={()=>setSheet("notify")}>
      <span><b>الإشعارات</b><small>ابعت عرض لحاملي الكارت</small></span><em>عرض</em>
@@ -396,6 +433,44 @@ export default function CardSettings({program,programs,onSaved,onBack,onNotify})
     <button type="button" className="primary" disabled={busy} onClick={saveService}>{svc.id?"حفظ الخدمة":"إضافة الخدمة"}</button>
    </div>
    {svcStatus&&<aside role="status" className="save-status">{MESSAGES[svcStatus]||svcStatus}</aside>}
+  </Sheet>}
+
+  {sheet==="coupons"&&<Sheet title="الكوبونات" helper="الكوبون بيظهر على كارت العميل، يستلمه بكود، والاستقبال بيستخدمه مرة واحدة." onClose={()=>setSheet("")}>
+   {coupons.length===0&&<p className="editor-note">مفيش كوبونات لسه. ضيف أول كوبون من تحت.</p>}
+   {coupons.map(item=><div key={item.id} className={"svc-row"+(item.active?"":" off")}>
+    <div className="svc-row-main"><b>{item.name}</b><small>{couponLine(item)} · {item.claimed} استلموه · {item.redeemed} استخدموه</small></div>
+    <div className="svc-row-actions">
+     <button type="button" className="chip-btn" onClick={()=>setCp({id:item.id,name:item.name,kind:item.kind,value:item.value,itemText:item.itemText,terms:item.terms,days:item.days,maxClaims:item.maxClaims})}>تعديل</button>
+     <button type="button" className="chip-btn danger" disabled={busy} onClick={()=>removeCoupon(item)}>مسح</button>
+    </div>
+   </div>)}
+   <Field label={cp.id?"تعديل كوبون":"كوبون جديد"} hint="العنوان اللي العميل بيشوفه على كارت.">
+    <input value={cp.name} maxLength={60} onChange={event=>setCp(current=>({...current,name:event.target.value}))} placeholder="مثال: خصم ٢٠٪ على المانيكير"/>
+   </Field>
+   <Field label="النوع" hint="منتج مجاني، نسبة خصم، أو مبلغ ثابت.">
+    <div className="chips-row">{Object.entries(COUPON_KINDS).map(([key,label])=>
+     <button key={key} type="button" className={"chip-btn"+(cp.kind===key?" active":"")} onClick={()=>setCp(current=>({...current,kind:key}))}>{label}</button>)}
+    </div>
+   </Field>
+   {cp.kind==="item"?<Field label="الهدية" hint="اللي العميل بياخده، زي «مانيكير مجاني».">
+    <input value={cp.itemText} maxLength={80} onChange={event=>setCp(current=>({...current,itemText:event.target.value}))}/>
+   </Field>:<Field label={cp.kind==="percent"?"نسبة الخصم ٪":"قيمة الخصم بالجنيه"} hint="الرقم اللي الاستقبال بيطبّقه.">
+    <input type="number" min="1" max="1000" value={cp.value} onChange={event=>setCp(current=>({...current,value:Number(event.target.value)}))}/>
+   </Field>}
+   <Field label="صلاحية الكوبون" hint="عدد الأيام بعد ما العميل يستلمه. 0 يعني من غير صلاحية.">
+    <input type="number" min="0" max="365" value={cp.days} onChange={event=>setCp(current=>({...current,days:Number(event.target.value)}))}/>
+   </Field>
+   <Field label="أقصى عدد استلام" hint="0 يعني من غير حد.">
+    <input type="number" min="0" max="10000" value={cp.maxClaims} onChange={event=>setCp(current=>({...current,maxClaims:Number(event.target.value)}))}/>
+   </Field>
+   <Field label="الشروط" hint="سطر صغير بيظهر تحت الكوبون، اختياري.">
+    <input value={cp.terms} maxLength={200} onChange={event=>setCp(current=>({...current,terms:event.target.value}))}/>
+   </Field>
+   <div className="svc-form-actions">
+    {cp.id&&<button type="button" className="link" onClick={()=>setCp({id:"",name:"",kind:"item",value:0,itemText:"",terms:"",days:0,maxClaims:0})}>كوبون جديد بدل التعديل</button>}
+    <button type="button" className="primary" disabled={busy} onClick={saveCoupon}>{cp.id?"حفظ الكوبون":"إضافة الكوبون"}</button>
+   </div>
+   {cpStatus&&<aside role="status" className="save-status">{MESSAGES[cpStatus]||cpStatus}</aside>}
   </Sheet>}
 
   {sheet==="notify"&&<Sheet title="الإشعارات" helper="ابعت عرض مؤقت لكل حاملي الكارت على Google Wallet." onClose={()=>setSheet("")}>
