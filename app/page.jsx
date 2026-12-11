@@ -33,9 +33,10 @@ function Landing({t,en,platform,onDone}){
   try{
    if(view==="signup"){
     const made=await call({action:"businessSignup",businessName:form.businessName,email:form.email,password:form.password,slug:form.slug||form.businessName});
-    if(made&&made.slug){location.href="/c/"+made.slug;return}
+    if(made&&made.programId){location.href="/staff?program="+encodeURIComponent(made.programId);return}
    }else{
-    await call({action:"ownerLogin",email:form.email,password:form.password});
+    const session=await call({action:"ownerLogin",email:form.email,password:form.password});
+    if(session&&session.programId){location.href="/staff?program="+encodeURIComponent(session.programId);return}
     onDone&&onDone();
     location.reload();
     return;
@@ -86,7 +87,7 @@ function Landing({t,en,platform,onDone}){
     {view==="signup"&&<label>{t("اسم المحل","Shop name")}<input value={form.businessName} maxLength={60} required onChange={e=>set("businessName",e.target.value)} placeholder={t("مثال: صالون النور","For example: Nour Salon")}/></label>}
     <label>{t("الإيميل","Email")}<input type="email" dir="ltr" value={form.email} required autoComplete="email" onChange={e=>set("email",e.target.value)} placeholder="you@shop.com"/></label>
     <label>{t("كلمة السر","Password")}<input type="password" dir="ltr" value={form.password} required autoComplete={view==="signup"?"new-password":"current-password"} onChange={e=>set("password",e.target.value)} placeholder={t("٨ أحرف على الأقل","At least 8 characters")}/></label>
-    {view==="signup"&&<label>{t("عنوان صفحتك (اختياري)","Your page address (optional)")}<input dir="ltr" value={form.slug} maxLength={40} onChange={e=>set("slug",e.target.value)} placeholder={t("اسم-المحل","my-shop")}/><small className="landing-hint">{t("هيبقى efstamp/c/… وتقدر تغيّره بعدين.","It becomes /c/… and you can change it later.")}</small></label>}
+    {view==="signup"&&<label>{t("عنوان صفحتك (اختياري)","Your page address (optional)")}<input dir="ltr" value={form.slug} maxLength={40} onChange={e=>set("slug",e.target.value)} placeholder={t("اسم-المحل","my-shop")}/><small className="landing-hint">{t("هيبقى لينك محلك: /c/اسم-المحل. تقدر تغيّره بعدين من لوحة التحكم.","That becomes your shop link: /c/your-name. You can change it later from the dashboard.")}</small></label>}
     {error&&<aside role="status">{MESSAGES[error]?.[+en]||error}</aside>}
     <button className="primary" disabled={busy} type="submit">{busy?t("لحظة…","One moment…"):view==="signup"?t("إنشاء الحساب","Create the account"):t("دخول","Sign in")}</button>
     <button className="link" type="button" onClick={()=>{ERR("");V(view==="signup"?"login":"signup")}}>{view==="signup"?t("عندي حساب بالفعل","I already have an account"):t("معنديش حساب، أعمل واحد","No account yet, create one")}</button>
@@ -107,7 +108,13 @@ export default function Home(){
  const serviceList=(data.serviceList||[]).filter(item=>item.active!==false);
  // Which business this page is for: /c/<slug> on the platform, nothing on the
  // root, where the default business answers.
- const tenant=()=>{try{const hit=/^\/c\/([a-z0-9-]{1,40})/i.exec(location.pathname||"");return hit?hit[1].toLowerCase():""}catch{return ""}};
+ const tenant=()=>{try{
+  const hit=/^\/c\/([a-z0-9-]{1,40})/i.exec(location.pathname||"");
+  if(hit)return hit[1].toLowerCase();
+  // The dashboard opens as /staff?program=<id>, because an owner's session is
+  // only valid for their own business.
+  return (new URLSearchParams(location.search).get("program")||"").toLowerCase();
+ }catch{return ""}};
  // Browser-only values must never be read during the server render: the page
  // renders on the server first, where neither storage nor location exists.
  const visitKey=()=>{try{return sessionStorage.getItem("visit")||""}catch{return ""}};
@@ -298,5 +305,5 @@ export default function Home(){
  {mode==="staff"&&data.staffRole==="owner"&&<Staff program={data.program} onBack={()=>M("admin")}/>}
  {mode==="account"&&data.staffRole==="owner"&&<Account program={data.program} account={data.ownerAccount} onSaved={refresh} onBack={()=>M("admin")}/>}
  {mode==="settings"&&data.staff&&<CardSettings program={data.program} programs={data.programs} onSaved={refresh} onBack={()=>M("admin")} onNotify={()=>M("admin")}/>}
- <footer className="site-footer"><div className="foot-brand">GIOUSHY<small>BEAUTY SALON</small></div><nav className="foot-links" aria-label="روابط"><a href="#join">{t("اعمل كارتك","Get your card")}</a><a href="#how">{t("إزاي بيشتغل","How it works")}</a><a href="#features">{t("المميزات","Features")}</a><a href="#faq">{t("الأسئلة","FAQ")}</a></nav><button className="link" onClick={()=>switchMode(mode==="admin"?"card":"admin")}>{mode==="admin"?t("الرجوع للكارت","Back to card"):t("دخول الاستقبال","Reception sign-in")}</button></footer></main></>
+ <footer className="site-footer"><div className="foot-brand">{String(data.programName||data.shopName||"").toUpperCase()}{data.programId==="gioushy"&&<small>BEAUTY SALON</small>}</div><nav className="foot-links" aria-label="روابط"><a href="#join">{t("اعمل كارتك","Get your card")}</a><a href="#how">{t("إزاي بيشتغل","How it works")}</a><a href="#features">{t("المميزات","Features")}</a><a href="#faq">{t("الأسئلة","FAQ")}</a></nav><button className="link" onClick={()=>switchMode(mode==="admin"?"card":"admin")}>{mode==="admin"?t("الرجوع للكارت","Back to card"):t("دخول الاستقبال","Reception sign-in")}</button></footer></main></>
 }
