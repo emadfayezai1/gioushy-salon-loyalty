@@ -130,7 +130,7 @@ async function state(req,program){
   industry:program.industry||"",
   slug:program.slug,
   platform:{name:platformName(env)},
-  build:"tenancy-16"
+  build:"tenancy-17"
  };
  if(isStaff){
   body.program=programForStaff(program);
@@ -351,6 +351,18 @@ export async function POST(req){
   const signed=await loginOwner(env,email,password).catch(()=>null);
   const payload={ok:true,programId:created.program.id,slug:created.slug,walletClass:walletClass?.ok?{ready:true,review:"pending",classId:walletClass.classId,created:walletClass.created}:{ready:false,reason:walletClass?.reason||"unknown",detail:String(walletClass?.detail||"").slice(0,240),status:walletClass?.status||0},platform:{name:platformName(env)}};
   return signed&&signed.token?json(payload,200,session(PIN_COOKIE,signed.token,28800)):json(payload);
+ }
+ if(b.action==="memberUpdate"){
+  // The customer correcting their own name or number, from their own card page.
+  const card=await member(req);
+  if(!card)return fail("notFound",404);
+  const name=String(b.name||"").trim();
+  const phone=String(b.phone||"").replace(/[\s()-]/g,"").replace(/^\+20/,"0").replace(/^0020/,"0");
+  if(!name||name.length>70||!/^\+?\d{8,15}$/.test(phone))return fail("details");
+  const clash=await db.prepare("SELECT id FROM members WHERE program_id=? AND phone=? AND id<>?").bind(program.id,phone,card.id).first().catch(()=>null);
+  if(clash)return fail("exists",409);
+  await db.prepare("UPDATE members SET name=?, phone=? WHERE id=? AND program_id=?").bind(name,phone,card.id,program.id).run();
+  return json({ok:true});
  }
  if(b.action==="register"){
   const name=String(b.name||"").trim(), phone=String(b.phone||"").replace(/[\s()-]/g,"").replace(/^\+20/,"0").replace(/^0020/,"0");
