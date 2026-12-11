@@ -95,13 +95,15 @@ export default function Home(){
  <section>
  <h2>{t("تسجيل الزيارة وصرف المكافأة","Check-in and rewards")}</h2>
  {cardMode==="discount"&&<p className="editor-note">{t("كارت الخصم مالوش أختام: العميل بيعرض كود العضوية والاستقبال بيطبّق الخصم.","A discount card has no stamps: apply the discount when the customer shows their code.")}</p>}
+ {cardMode!=="discount"&&<>
  <button className="primary" disabled={busy||!!scanner} onClick={()=>S("visit")}>{t("مسح كارت العميل","Scan customer card")}</button>{" "}
  <button className="link" disabled={busy||!!scanner} onClick={()=>S("reward")}>{t("مسح كارت للمكافأة","Scan card for redemption")}</button>
  {scanner&&<div><CardScanner label={t("كاميرا مسح الكارت","Card scanner camera")} onRead={scanCard} onError={()=>{S("");N("camera")}}/><button className="link" onClick={()=>S("")}>{t("إغلاق الكاميرا","Close camera")}</button></div>}
+ </>}
  <form onSubmit={form(async f=>{Q(null);SV([]);const found=await post({action:"lookup",...f});Q(found.record);SV(found.services||[])})}>
  {input(t("كود العضوية","Member number"),"id",{value:code,onChange:e=>{C(e.target.value);Q(null)},dir:"ltr"})}{submit("عرض الكارت","Find card")}
  </form>
- {record&&serviceList.length>0&&<div className="desk-services">
+ {record&&serviceList.length>0&&cardMode!=="discount"&&<div className="desk-services">
   <div className="desk-services-head"><strong>{record.name}</strong><span dir="ltr">{record.id}</span></div>
   {svcState.map(item=><div key={item.id} className={"desk-service"+(item.goal&&item.stamps>=item.goal?" done":"")}>
    <div className="svc-line"><span>{item.name}</span><small>{item.rewardText||reward}</small></div>
@@ -112,7 +114,7 @@ export default function Home(){
    </div>
   </div>)}
  </div>}
- {record&&serviceList.length===0&&<form onSubmit={form(async f=>{const r=await post({action:"redeem",id:record.id,last:record.last,...f});Q(r.record);N(r.notice);W(r.walletSynced===false)})}>
+ {record&&serviceList.length===0&&cardMode!=="discount"&&<form onSubmit={form(async f=>{const r=await post({action:"redeem",id:record.id,last:record.last,...f});Q(r.record);N(r.notice);W(r.walletSynced===false)})}>
  <strong>{record.name} · {record.stamps}/{goal}</strong>
  <p>{record.stamps>=goal?t("المكافأة مفتوحة","Reward unlocked"):t("المكافأة لسه مش مكتملة","Reward still locked")}</p>
  {record.stamps>=goal&&<><p>{reward}</p><label>{t("الخدمة","Service")}<select name="service"><option value="hair">{t("براشينج للشعر","Hair brushing")}</option><option value="pedi">{t("باديكير","Pedicure")}</option></select></label>
