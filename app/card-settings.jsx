@@ -121,9 +121,9 @@ export default function CardSettings({program,programs,onSaved,onBack,onNotify})
      <button className="pass-back-edit" type="button" onClick={()=>setSheet("rules")}>تعديل بيانات الضهر</button>
     </div>}
     <div className="preview-actions">
-     <button type="button" className="preview-btn" onClick={()=>setSheet("notify")}><i>🔔</i>الإشعارات</button>
-     <button type="button" className="preview-btn" onClick={()=>setSide(side==="front"?"back":"front")}><i>⟳</i>{side==="front"?"ضهور الكارت":"وش الكارت"}</button>
-     <button type="button" className="preview-btn" onClick={()=>setSheet("colors")}><i>🎨</i>الألوان</button>
+     <button type="button" className="preview-btn" onClick={()=>setSheet("notify")}><i className="ico"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 1 0-12 0c0 6-2 7-2 7h16s-2-1-2-7"/><path d="M13.7 20a2 2 0 0 1-3.4 0"/></svg></i>الإشعارات</button>
+     <button type="button" className="preview-btn" onClick={()=>setSide(side==="front"?"back":"front")}><i className="ico"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M3 21v-5h5"/><path d="M21 3v5h-5"/></svg></i>{side==="front"?"ضهور الكارت":"وش الكارت"}</button>
+     <button type="button" className="preview-btn" onClick={()=>setSheet("colors")}><i className="ico"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="9.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="14.5" cy="8.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="16" cy="13.5" r="1.2" fill="currentColor" stroke="none"/><path d="M12 21a3 3 0 0 1 0-6 2.5 2.5 0 0 0 0-5"/></svg></i>الألوان</button>
     </div>
     <div className="preview-more">
      <h4>مميزات إضافية</h4>
