@@ -158,6 +158,25 @@ export async function GET(req){
   const code=qr(0,"M");code.addData(url.origin+"/#visit="+program.tableKey);code.make();
   return new Response(code.createSvgTag(7,28),{headers:{"Content-Type":"image/svg+xml","Cache-Control":"no-store"}});
  }
+ // The invoice QR is the table QR: same key, same landing page, same stamp
+ // flow. What differs is the sheet it prints on, for handing over with a bill.
+ if(url.searchParams.has("invoiceQr")){
+  if(!(await manager(req,program))||!program.tableKey)return json({},403);
+  const code=qr(0,"M");code.addData(url.origin+"/#visit="+program.tableKey);code.make();
+  return new Response(code.createSvgTag(7,28),{headers:{"Content-Type":"image/svg+xml","Cache-Control":"no-store"}});
+ }
+ if(url.searchParams.has("invoiceSheet")){
+  if(!(await manager(req,program)))return json({},403);
+  const shop=String(program.shopName||"").replace(/[<>&]/g,"");
+  const head="<!doctype html><html lang=\"ar\" dir=\"rtl\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>"+shop+" — QR</title><style>@page{size:A4;margin:10mm}body{font-family:Cairo,Tahoma,Arial,sans-serif;margin:0;color:#201f1d;background:#fff}h1{font-size:15pt;margin:0 0 2mm;text-align:center}p.sub{font-size:9.5pt;color:#555;text-align:center;margin:0 0 6mm}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6mm}.cell{border:1px dashed #bbb;border-radius:3mm;padding:4mm;text-align:center;break-inside:avoid}.cell svg{width:100%;height:auto;max-width:42mm}.cell b{display:block;font-size:9pt;margin-top:2mm}.cell small{display:block;font-size:7.5pt;color:#666}.bar{text-align:center;margin-bottom:6mm}button{font:inherit;padding:8px 18px;border-radius:8px;border:0;background:#22211f;color:#fff;cursor:pointer}@media print{.bar{display:none}}</style></head><body><div class=\"bar\"><button onclick=\"window.print()\">طباعة</button></div><h1>"+shop+"</h1><p class=\"sub\">امسح الكود وسجّل زيارتك على كارت الولاء — Scan to collect your stamp</p><div class=\"grid\">";
+  if(!program.tableKey){
+   return new Response(head+"</div><p class=\"sub\">مفيش كود متسجّل. ضيفه من إعدادات النشر.</p></body></html>",{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store"}});
+  }
+  const code=qr(0,"M");code.addData(url.origin+"/#visit="+program.tableKey);code.make();
+  const cell="<div class=\"cell\">"+code.createSvgTag(4,0)+"<b>امسح للختم</b><small>"+shop+"</small></div>";
+  const sheet=head+cell.repeat(12)+"</div></body></html>";
+  return new Response(sheet,{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store"}});
+ }
  if(url.searchParams.has("memberQr")){
   const holder=await member(req);
   if(!holder)return json({},401);
