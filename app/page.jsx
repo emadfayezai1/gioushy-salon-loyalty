@@ -33,7 +33,7 @@ function Landing({t,en,platform,onDone}){
   try{
    if(view==="signup"){
     const made=await call({action:"businessSignup",businessName:form.businessName,phone:form.phone||"",email:form.email,password:form.password,slug:form.slug||form.businessName});
-    if(made&&made.programId){location.href="/app?program="+encodeURIComponent(made.programId);return}
+    if(made&&made.programId){location.href="/app?wizard=1&program="+encodeURIComponent(made.programId);return}
    }else{
     const session=await call({action:"ownerLogin",email:form.email,password:form.password});
     if(session&&session.programId){location.href="/app?program="+encodeURIComponent(session.programId);return}
@@ -441,6 +441,23 @@ export default function Home(){
  {mode==="settings"&&data.staff&&<CardSettings program={data.program} programs={data.programs} onSaved={refresh} onBack={()=>M("admin")} onNotify={()=>M("admin")}/>}
  {!onApp&&<footer className="site-footer"><div className="foot-brand">{String(data.programName||data.shopName||"").toUpperCase()}{data.programId==="gioushy"&&<small>BEAUTY SALON</small>}</div><nav className="foot-links" aria-label="روابط"><a href="#join">{t("اعمل كارتك","Get your card")}</a><a href="#how">{t("إزاي بيشتغل","How it works")}</a><a href="#features">{t("المميزات","Features")}</a><a href="#faq">{t("الأسئلة","FAQ")}</a></nav><button className="link" onClick={()=>switchMode(mode==="admin"?"card":"admin")}>{mode==="admin"?t("الرجوع للكارت","Back to card"):t("دخول الاستقبال","Reception sign-in")}</button></footer>}</main></>
 }
+
+const PRESETS=[
+ {key:"cafe",label:"كافيه",emoji:"☕",reward:"مشروب مجاني",goal:8},
+ {key:"restaurant",label:"مطعم",emoji:"🍽️",reward:"وجبة مجانية",goal:10},
+ {key:"dentist",label:"عيادة أسنان",emoji:"🦷",reward:"تنظيف مجاني",goal:5},
+ {key:"clinic",label:"عيادة",emoji:"🩺",reward:"كشف مجاني",goal:5},
+ {key:"carwash",label:"غسيل عربيات",emoji:"🚗",reward:"غسلة مجانية",goal:6},
+ {key:"barber",label:"حلاق",emoji:"💈",reward:"حلاقة مجانية",goal:6},
+ {key:"beauty",label:"بيوتي سنتر",emoji:"💅",reward:"خدمة مجانية",goal:6},
+ {key:"other",label:"حاجة تانية",emoji:"✨",reward:"",goal:5}
+];
+
+const TYPES=[
+ {key:"stamps",title:"أختام",note:"اشتري ٥ وخد ١ ببلاش",tag:"الأشهر للكافيهات"},
+ {key:"points",title:"نقاط",note:"كل شراء بنقاط، والنقاط بهدايا",tag:"للمحلات والصالونات"},
+ {key:"subscription",title:"اشتراكات",note:"باقة شهرية: ١٠ غسلات أو ٣٠ قهوة",tag:"قريباً",soon:true}
+];
 
 function CardWizard({shopName,onDone,busy}){
  const [step,setStep]=useState(0);
