@@ -2,7 +2,7 @@ import {appleUpdatesReady,publishAppleOffer,pushAppleBatch} from "../../../lib/a
 import {googleWalletReady, syncGoogleCard, notifyGoogleOffer, patchGoogleClass} from "../../../lib/google-wallet.mjs";
 import {DEFAULT_PROGRAM_ID, listPrograms, programForStaff, resolveProgram, saveProgram} from "../../../lib/program.mjs";
 import {policyFromProgram, publicPolicy} from "../../../lib/policy.mjs";
-import {PIN_COOKIE, cleanPin, listStaff, loginPin, recordVisit, saveStaff, staffFromCookie, staffStats} from "../../../lib/staff.mjs";
+import {PIN_COOKIE, cleanPin, listStaff, loginOwner, loginPin, ownerAccount, recordVisit, saveOwnerAccount, saveStaff, staffFromCookie, staffStats} from "../../../lib/staff.mjs";
 import {database} from "../../../lib/db.mjs";
 import {env} from "cloudflare:workers";
 import qr from "qrcode-generator";
@@ -10,6 +10,7 @@ const json=(body,status=200,extra={})=>Response.json(body,{status,headers:{"Cach
 export function cookie(req,key){return (req.headers.get("cookie")||"").split(/;\s*/).find(x=>x.startsWith(key+"="))?.slice(key.length+1)||""}
 const session=(key,val,age)=>({"Set-Cookie":key+"="+val+"; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age="+age});
 const pinAttempts=new Map();
+const ownerAttempts=new Map();
 const staff=req=>!!env.STAFF_KEY && cookie(req,"salon_staff")===env.STAFF_KEY;
 export const walletReady=()=>["APPLE_PASS_ID","APPLE_TEAM_ID","APPLE_CERT","APPLE_KEY","APPLE_WWDR"].every(k=>!!env[k]);
 export async function member(req){return database(env).prepare("SELECT id,name,stamps,last FROM members WHERE secret=?").bind(cookie(req,"salon_card")).first()}
@@ -61,6 +62,12 @@ async function actor(req,program){
  return await staffFromCookie(env,program.id,cookie(req,PIN_COOKIE));
 }
 
+async function manager(req,program){
+ if(staff(req))return true;
+ const person=await staffFromCookie(env,program.id,cookie(req,PIN_COOKIE));
+ return person?.role==="owner";
+}
+
 async function state(req,program){
  const policy=policyFromProgram(program);
  const owner=staff(req);
@@ -79,7 +86,8 @@ async function state(req,program){
  };
  if(isStaff){
   body.program=programForStaff(program);
-  body.programs=(await listPrograms(env)).map(programForStaff);
+  if(owner||person?.role==="owner")body.ownerAccount=await ownerAccount(env,program.id);
+  if(owner)body.programs=(await listPrograms(env)).map(programForStaff);
  }
  return body;
 }
@@ -89,7 +97,7 @@ export async function GET(req){
  const program=await resolveProgram(env,url.searchParams.get("program"));
  const report=url.searchParams.get("export");
  if(report!==null){
-  if(!staff(req))return json({},403);
+  if(!(await manager(req,program)))return json({},403);
   const reports={
    members:["SELECT id,name,phone,stamps,CASE WHEN last>0 THEN datetime(last/1000,'unixepoch') ELSE '' END AS last_visit_utc FROM members ORDER BY name,id",["كود العضوية","الاسم","رقم الهاتف","رصيد الأختام","آخر زيارة UTC"]],
    rewards:["SELECT member,service,discount,datetime(time/1000,'unixepoch') FROM rewards ORDER BY time DESC,id",["كود العضوية","الخدمة","نسبة الخصم","تاريخ الاستخدام UTC"]]
@@ -106,7 +114,7 @@ export async function GET(req){
   return new Response("\uFEFF"+csv,{headers:{"Content-Type":"text/csv; charset=utf-8","Cache-Control":"no-store","Content-Disposition":'attachment; filename="gioushy-'+report+'-'+new Date().toISOString().slice(0,10)+'.csv"'}});
  }
  if(url.searchParams.has("qr")){
-  if(!staff(req)||!program.tableKey)return json({},403);
+  if(!(await manager(req,program))||!program.tableKey)return json({},403);
   const code=qr(0,"M");code.addData(url.origin+"/#visit="+program.tableKey);code.make();
   return new Response(code.createSvgTag(7,28),{headers:{"Content-Type":"image/svg+xml","Cache-Control":"no-store"}});
  }
@@ -132,6 +140,24 @@ export async function POST(req){
   headers.append("Set-Cookie",session(PIN_COOKIE,"",0)["Set-Cookie"]);
   return new Response(JSON.stringify({ok:true}),{status:200,headers});
  }
+ if(b.action==="ownerLogin"){
+  const email=String(b.email||"").trim().toLowerCase();
+  const window_=ownerAttempts.get(email);
+  if(window_&&window_.count>=8&&Date.now()-window_.at<600000)return fail("tooMany",429);
+  const result=await loginOwner(env,email,b.password);
+  if(result.error){
+   ownerAttempts.set(email,{count:(window_&&Date.now()-window_.at<600000?window_.count:0)+1,at:Date.now()});
+   return fail(result.error,result.error==="auth"?403:400);
+  }
+  ownerAttempts.delete(email);
+  return json({ok:true,staffName:result.staff.name,staffRole:"owner",programId:result.staff.programId},200,session(PIN_COOKIE,result.token,28800));
+ }
+ if(b.action==="ownerAccount"){
+  if(!(await manager(req,program)))return fail("auth",403);
+  const result=await saveOwnerAccount(env,program.id,b.account&&typeof b.account==="object"?b.account:b);
+  if(result.error)return fail(result.error);
+  return json({ownerAccount:result.owner});
+ }
  if(b.action==="staffPin"){
   const pin=cleanPin(b.pin);
   if(!pin)return fail("details");
@@ -148,14 +174,14 @@ export async function POST(req){
  }
  if(b.action==="staffPinLogout")return json({ok:true},200,session(PIN_COOKIE,"",0));
  if(b.action==="staffList"){
-  if(!staff(req))return fail("auth",403);
+  if(!(await manager(req,program)))return fail("auth",403);
   const rows=await listStaff(env,program.id);
   const stats=await staffStats(env,program.id);
   const byId=Object.fromEntries(stats.map(item=>[item.staff_id,item]));
   return json({staff:rows.map(row=>({...row,visits30:byId[row.id]?.total||0,lastVisit:byId[row.id]?.last||0}))});
  }
  if(b.action==="staffSave"){
-  if(!staff(req))return fail("auth",403);
+  if(!(await manager(req,program)))return fail("auth",403);
   const result=await saveStaff(env,program.id,b.staff&&typeof b.staff==="object"?b.staff:b);
   if(result.error)return fail(result.error);
   return json({staff:result.staff,list:await listStaff(env,program.id)});
@@ -178,7 +204,7 @@ export async function POST(req){
   if(!await member(req))return fail("auth",403);
   return json({recovery:cookie(req,"salon_card")});
  }
- if(!staff(req))return fail("auth",403);
+ if(!(await manager(req,program)))return fail("auth",403);
  if(b.action==="notifyOffer"){
   const message=typeof b.message==="string"?b.message.trim():"";
   if(!message||message.length>200)return fail("details");
