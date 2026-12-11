@@ -63,10 +63,9 @@ export default function Account({program,account,onSaved,onBack}){
    <div className="editor-note">
     الحساب ده بيخص برنامج {program?.shopName||"المحل"} بس. الموظفين بيدخلوا بأرقامهم السرية، ومش بيقدروا يوصلوا للشاشة دي.
    </div>
-  </div>
-
-  <div className="editor-head-actions">
-   <button className="primary" type="button" disabled={busy} onClick={save}>{account?"حفظ الحساب":"إنشاء الحساب"}</button>
+   <div className="save-row">
+    <button className="primary" type="button" disabled={busy} onClick={save}>{account?"حفظ الحساب":"إنشاء الحساب"}</button>
+   </div>
   </div>
  </div>;
 }
