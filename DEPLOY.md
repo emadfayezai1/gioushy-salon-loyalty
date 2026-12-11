@@ -112,3 +112,5 @@ node --experimental-sqlite test/program.test.mjs
 Runs the schema migration twice against real SQLite, checks the seed, the
 program resolution and that Google Wallet object ids for the gioushy program
 are byte-identical to the ones already on customers' phones.
+
+<!-- deploy marker: 2026-12-11 -->
