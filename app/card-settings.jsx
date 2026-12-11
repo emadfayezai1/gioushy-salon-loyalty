@@ -1,0 +1,252 @@
+"use client";
+import {useMemo,useState} from "react";
+
+const COLOR_PRESETS=["#2A2823","#7A1F4F","#F2540D","#DC2626","#D97706","#16A34A","#0D9488","#2563EB","#7C3AED","#DB2777","#18181B","#78350F"];
+const TEXT_PRESETS=["#FFF5E2","#FFFFFF","#18181B","#FEF3C7","#1E3A8A"];
+const STAMP_PRESETS=[["●","○"],["★","☆"],["♥","♡"],["✦","✧"],["◆","◇"],["✓","○"]];
+const BRAND_SQUARE="https://raw.githubusercontent.com/emadfayezai1/gioushy-brand/main/2-logo-square.png";
+const BRAND_WIDE="https://raw.githubusercontent.com/emadfayezai1/gioushy-brand/main/1-logo-wide.png";
+const COOLDOWN_PRESETS=[12,24,48,72];
+const MESSAGES={
+ saved:"اتحفظ على الموقع، واتظبط على Google Wallet.",
+ savedWalletPending:"اتحفظ على الموقع. تعذّر تحديث Google Wallet دلوقتي، جرّب تحفظ تاني بعد شوية.",
+ details:"راجع القيم المدخلة.",
+ network:"تعذّر الاتصال. جرّب تاني.",
+ auth:"الجلسة انتهت. سجّل دخول الاستقبال تاني."
+};
+
+function Sheet({title,helper,onClose,children}){
+ return <div className="sheet-wrap" role="dialog" aria-modal="true">
+  <button className="sheet-scrim" type="button" aria-label="إغلاق" onClick={onClose}/>
+  <section className="sheet">
+   <header className="sheet-head"><div><h3>{title}</h3><p>{helper}</p></div><button className="sheet-close" type="button" onClick={onClose}>×</button></header>
+   <div className="sheet-body">{children}</div>
+   <footer className="sheet-foot"><button className="primary" type="button" onClick={onClose}>تم</button></footer>
+  </section>
+ </div>;
+}
+
+function Field({label,hint,children}){
+ return <label className="field"><span className="field-label">{label}</span>{children}<span className="field-hint">{hint}</span></label>;
+}
+
+function Swatches({value,options,onPick}){
+ return <div className="swatches">{options.map(color=>
+  <button key={color} type="button" className={"swatch"+(String(value).toUpperCase()===color?" active":"")} style={{background:color}} aria-label={color} onClick={()=>onPick(color)}/>
+ )}</div>;
+}
+
+export default function CardSettings({program,programs,onSaved,onBack,onNotify}){
+ const [draft,setDraft]=useState({...program});
+ const [saved,setSaved]=useState({...program});
+ const [sheet,setSheet]=useState("");
+ const [status,setStatus]=useState("");
+ const [busy,setBusy]=useState(false);
+ const [side,setSide]=useState("front");
+ const dirty=useMemo(()=>JSON.stringify(draft)!==JSON.stringify(saved),[draft,saved]);
+ const goal=Math.min(20,Math.max(1,Number(draft.goal)||5));
+ const sample=Math.min(goal,2);
+ const set=(field,value)=>setDraft(current=>({...current,[field]:value}));
+ const cooldownLine=(Number(draft.cooldownHours)||24)===24?"زيارة واحدة كل يوم":"زيارة واحدة كل "+draft.cooldownHours+" ساعة";
+
+ async function save(){
+  setBusy(true);setStatus("");
+  try{
+   const response=await fetch("/api/loyalty",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"programSave",programId:draft.id,patch:draft})});
+   const body=await response.json().catch(()=>({}));
+   if(!response.ok)throw Error(body.error||"network");
+   setSaved({...body.program});setDraft({...body.program});
+   setStatus(body.walletSynced===false?"savedWalletPending":"saved");
+   onSaved?.();
+  }catch(error){setStatus(MESSAGES[error.message]?error.message:"network")}
+  finally{setBusy(false)}
+ }
+
+ const stampRow=Array.from({length:goal},(_,index)=>
+  <span key={index} className={index<sample?"earned":""}>{index<sample?draft.stampFilled:draft.stampEmpty}</span>);
+
+ return <div className="editor">
+  <div className="editor-head">
+   <div>
+    <h1>تعديل الكارت</h1>
+    <p>كل حاجة على الكارت تعدّلها من هنا، والتغيير بيوصل Google Wallet لوحده.</p>
+   </div>
+   <div className="editor-head-actions">
+    {programs&&programs.length>1&&<select className="program-pick" value={draft.id} onChange={event=>{const next=programs.find(item=>item.id===event.target.value);if(next){setDraft({...next});setSaved({...next});setStatus("")}}}>
+     {programs.map(item=><option key={item.id} value={item.id}>{item.shopName||item.name}</option>)}
+    </select>}
+    {onBack&&<button className="link" type="button" onClick={onBack}>رجوع للاستقبال</button>}
+   </div>
+  </div>
+
+  <div className="editor-grid">
+   <div className="editor-preview">
+    <div className="preview-caption">دوس على أي جزء في الكارت عشان تغيّره</div>
+    {side==="front"?<div className="pass" style={{background:draft.color,color:draft.textColor}}>
+     <div className="pass-top">
+      <button className="pass-logo" type="button" onClick={()=>setSheet("identity")}>
+       {draft.logoUrl?<img src={draft.logoUrl} alt="لوجو المحل"/>:<span>+ لوجو</span>}
+      </button>
+      <button className="pass-shop" type="button" onClick={()=>setSheet("identity")}>{draft.shopName||"اسم المحل"}</button>
+      <button className="pass-badge" type="button" onClick={()=>setSheet("stamps")}><small>{draft.rewardLabel||"المكافأة"}</small><b>CARD</b></button>
+     </div>
+     <button className="pass-band" type="button" onClick={()=>setSheet("stamps")}>
+      <div className={"pass-stamps"+(draft.cardLayout==="two-rows"?" two-rows":"")}>{stampRow}</div>
+      <div className="pass-scan" onClick={event=>{event.stopPropagation();setSheet("rules")}}><span>{draft.scanCaption||"امسح للختم"}</span><i>▣</i></div>
+     </button>
+     <div className="pass-bottom">
+      <button className="pass-reward" type="button" onClick={()=>setSheet("stamps")}><small>{draft.rewardLabel||"المكافأة"}</small><b>{draft.rewardText||"اسم المكافأة"}</b></button>
+      <button className="pass-count" type="button" onClick={()=>setSheet("stamps")}><small>{draft.stampsLabel||"الأختام"}</small><b>{sample} / {goal}</b></button>
+     </div>
+     <div className="pass-qr"><img src="/api/loyalty?qr" alt="رمز QR" onError={event=>{event.currentTarget.style.display="none"}}/></div>
+    </div>:<div className="pass pass-back" style={{background:draft.color,color:draft.textColor}}>
+     <div className="pass-back-row"><small>{draft.stampsLabel||"الأختام"}</small><b>{goal}</b></div>
+     <div className="pass-back-row"><small>{draft.rewardLabel||"المكافأة"}</small><b>{draft.rewardText||"اسم المكافأة"}</b></div>
+     <div className="pass-back-row"><small>المدة بين الزيارات</small><b>{cooldownLine}</b></div>
+     {draft.offerText&&<p className="pass-back-offer">{draft.offerText}</p>}
+     <button className="pass-back-edit" type="button" onClick={()=>setSheet("rules")}>تعديل بيانات الضهر</button>
+    </div>}
+    <div className="preview-actions">
+     <button type="button" className="preview-btn" onClick={()=>setSheet("notify")}><i>🔔</i>الإشعارات</button>
+     <button type="button" className="preview-btn" onClick={()=>setSide(side==="front"?"back":"front")}><i>⟳</i>{side==="front"?"ضهور الكارت":"وش الكارت"}</button>
+     <button type="button" className="preview-btn" onClick={()=>setSheet("colors")}><i>🎨</i>الألوان</button>
+    </div>
+    <div className="preview-more">
+     <h4>مميزات إضافية</h4>
+     <div className="more-row"><span>قسائم وعروض</span><em>قريبًا</em></div>
+     <div className="more-row"><span>مستويات العملاء</span><em>قريبًا</em></div>
+     <div className="more-row"><span>هات صاحبك واكسب</span><em>قريبًا</em></div>
+     <div className="more-row"><span>QR على الفاتورة</span><em>قريبًا</em></div>
+    </div>
+   </div>
+
+   <div className="editor-fields">
+    <button className="group" type="button" onClick={()=>setSheet("identity")}>
+     <span><b>الهوية</b><small>اسم المحل واللوجو</small></span><em>{draft.shopName||"بدون اسم"}</em>
+    </button>
+    <button className="group" type="button" onClick={()=>setSheet("colors")}>
+     <span><b>الألوان</b><small>لون الكارت ولون الكلام</small></span><em><i className="chip" style={{background:draft.color}}/><i className="chip" style={{background:draft.textColor}}/></em>
+    </button>
+    <button className="group" type="button" onClick={()=>setSheet("stamps")}>
+     <span><b>الأختام والمكافأة</b><small>عدد الأختام وشكلها واسم المكافأة</small></span><em>{goal} ختم · {draft.rewardText||"بدون مكافأة"}</em>
+    </button>
+    <button className="group" type="button" onClick={()=>setSheet("rules")}>
+     <span><b>القواعد والنصوص</b><small>المدة بين الزيارات والعرض والنصوص</small></span><em>{cooldownLine}</em>
+    </button>
+    <button className="group" type="button" onClick={()=>setSheet("notify")}>
+     <span><b>الإشعارات</b><small>ابعت عرض لحاملي الكارت</small></span><em>عرض</em>
+    </button>
+    {dirty&&<div className="save-bar">
+     <span>فيه تعديلات مش متحفظة</span>
+     <div><button className="link" type="button" onClick={()=>{setDraft({...saved});setStatus("")}}>تجاهل</button>
+     <button className="primary" type="button" disabled={busy} onClick={save}>{busy?"جاري الحفظ…":"حفظ التعديلات"}</button></div>
+    </div>}
+    {status&&<aside role="status" className="save-status">{MESSAGES[status]||status}</aside>}
+    <p className="editor-note">التعديل بيخص البيزنس ده لوحده، ومش بيغيّر كروت أي بيزنس تاني.</p>
+   </div>
+  </div>
+
+  {sheet==="identity"&&<Sheet title="الهوية" helper="اسم المحل واللوجو اللي بيظهروا على الكارت." onClose={()=>setSheet("")}>
+   <Field label="اسم المحل" hint="الاسم اللي العميل بيشوفه على الكارت وفي Google Wallet.">
+    <input value={draft.shopName} maxLength={60} onChange={event=>set("shopName",event.target.value)}/>
+   </Field>
+   <Field label="اللوجو" hint="صورة مربعة بخلفية شفافة، الأفضل 660×660 بكسل.">
+    <div className="logo-row">
+     <input dir="ltr" value={draft.logoUrl} maxLength={400} onChange={event=>set("logoUrl",event.target.value)} placeholder="https://..."/>
+     {draft.logoUrl&&<img className="logo-thumb" src={draft.logoUrl} alt=""/>}
+    </div>
+    <div className="chips-row">
+     <button type="button" className="chip-btn" onClick={()=>set("logoUrl",BRAND_SQUARE)}>لوجو جيوشي</button>
+     <button type="button" className="chip-btn" onClick={()=>set("logoUrl","")}>من غير لوجو</button>
+    </div>
+   </Field>
+   <Field label="اللوجو العريض" hint="نسخة عريضة بتظهر في أعلى الكارت في Google Wallet، الأفضل 1032×336.">
+    <div className="logo-row">
+     <input dir="ltr" value={draft.wideLogoUrl} maxLength={400} onChange={event=>set("wideLogoUrl",event.target.value)} placeholder="https://..."/>
+     {draft.wideLogoUrl&&<img className="logo-thumb wide" src={draft.wideLogoUrl} alt=""/>}
+    </div>
+    <div className="chips-row">
+     <button type="button" className="chip-btn" onClick={()=>set("wideLogoUrl",BRAND_WIDE)}>لوجو جيوشي العريض</button>
+     <button type="button" className="chip-btn" onClick={()=>set("wideLogoUrl","")}>من غير لوجو</button>
+    </div>
+   </Field>
+  </Sheet>}
+
+  {sheet==="colors"&&<Sheet title="الألوان" helper="لون الكارت ولون الكلام، والتغيير بيظهر في المعاينة على طول." onClose={()=>setSheet("")}>
+   <Field label="لون الكارت" hint="خلفية الكارت في الموقع وفي Google Wallet.">
+    <Swatches value={draft.color} options={COLOR_PRESETS} onPick={color=>set("color",color)}/>
+    <input dir="ltr" value={draft.color} maxLength={7} onChange={event=>set("color",event.target.value)}/>
+   </Field>
+   <Field label="لون الكلام" hint="لون الأسماء والأرقام على الكارت. اختار لون يبان على خلفية الكارت.">
+    <Swatches value={draft.textColor} options={TEXT_PRESETS} onPick={color=>set("textColor",color)}/>
+    <input dir="ltr" value={draft.textColor} maxLength={7} onChange={event=>set("textColor",event.target.value)}/>
+   </Field>
+  </Sheet>}
+
+  {sheet==="stamps"&&<Sheet title="الأختام والمكافأة" helper="عدد الأختام وشكلها واسم المكافأة اللي العميل بياخدها." onClose={()=>setSheet("")}>
+   <Field label="عدد الأختام" hint="عدد الزيارات اللي بتكمل الكارت. من 1 لـ 20.">
+    <div className="stepper">
+     <button type="button" onClick={()=>set("goal",Math.max(1,goal-1))}>−</button>
+     <b>{goal}</b>
+     <button type="button" onClick={()=>set("goal",Math.min(20,goal+1))}>+</button>
+    </div>
+   </Field>
+   <Field label="شكل الختم" hint="الشكل اللي بيظهر للختم المكتمل والفاضي.">
+    <div className="chips-row">{STAMP_PRESETS.map(([filled,empty])=>
+     <button key={filled} type="button" className={"chip-btn"+(draft.stampFilled===filled&&draft.stampEmpty===empty?" active":"")} onClick={()=>{set("stampFilled",filled);set("stampEmpty",empty)}}>{filled} {empty}</button>)}
+    </div>
+    <div className="pair-row">
+     <input value={draft.stampFilled} maxLength={4} onChange={event=>set("stampFilled",event.target.value)} aria-label="الختم المكتمل"/>
+     <input value={draft.stampEmpty} maxLength={4} onChange={event=>set("stampEmpty",event.target.value)} aria-label="الختم الفاضي"/>
+    </div>
+   </Field>
+   <Field label="عنوان عدد الأختام" hint="العنوان الصغير جنب العدد على الكارت، زي «الأختام».">
+    <input value={draft.stampsLabel} maxLength={24} onChange={event=>set("stampsLabel",event.target.value)}/>
+   </Field>
+   <Field label="عنوان المكافأة" hint="العنوان الصغير فوق اسم المكافأة، زي «المكافأة».">
+    <input value={draft.rewardLabel} maxLength={24} onChange={event=>set("rewardLabel",event.target.value)}/>
+   </Field>
+   <Field label="اسم المكافأة" hint="اللي العميل بياخده لما يكمل الأختام.">
+    <input value={draft.rewardText} maxLength={80} onChange={event=>set("rewardText",event.target.value)} placeholder="مثال: مانيكير مجاني"/>
+   </Field>
+   <Field label="شكل صف الأختام" hint="صف واحد، أو صفّين لو عدد الأختام كبير.">
+    <div className="chips-row">
+     <button type="button" className={"chip-btn"+(draft.cardLayout!=="two-rows"?" active":"")} onClick={()=>set("cardLayout","row")}>مجموعة واحدة</button>
+     <button type="button" className={"chip-btn"+(draft.cardLayout==="two-rows"?" active":"")} onClick={()=>set("cardLayout","two-rows")}>مجموعتان</button>
+    </div>
+   </Field>
+  </Sheet>}
+
+  {sheet==="rules"&&<Sheet title="القواعد والنصوص" helper="المدة بين الزيارات، صلاحية الكارت، والنصوص اللي بتظهر على الكارت." onClose={()=>setSheet("")}>
+   <Field label="المدة بين الزيارات" hint={cooldownLine+" — الكاشير مش هيقدر يضيف ختم قبل ما المدة تخلص."}>
+    <div className="stepper">
+     <button type="button" onClick={()=>set("cooldownHours",Math.max(1,(Number(draft.cooldownHours)||24)-1))}>−</button>
+     <b>{draft.cooldownHours} ساعة</b>
+     <button type="button" onClick={()=>set("cooldownHours",Math.min(720,(Number(draft.cooldownHours)||24)+1))}>+</button>
+    </div>
+    <div className="chips-row">{COOLDOWN_PRESETS.map(hours=>
+     <button key={hours} type="button" className={"chip-btn"+(Number(draft.cooldownHours)===hours?" active":"")} onClick={()=>set("cooldownHours",hours)}>{hours} ساعة</button>)}
+    </div>
+   </Field>
+   <Field label="صلاحية الكارت" hint="عدد أيام صلاحية الكارت من أول زيارة. سيبها 0 لو الكارت مالوش صلاحية.">
+    <input type="number" min="0" max="3650" value={draft.validityDays} onChange={event=>set("validityDays",Number(event.target.value))}/>
+   </Field>
+   <Field label="نص العرض الحالي" hint="سطر العرض اللي بيظهر تحت الأختام على الكارت. سيبه فاضي لو مفيش عرض.">
+    <textarea rows={2} maxLength={200} value={draft.offerText} onChange={event=>set("offerText",event.target.value)}/>
+   </Field>
+   <Field label="نص المسح" hint="النص اللي تحت الأختام جنب أيقونة المسح.">
+    <input value={draft.scanCaption} maxLength={24} onChange={event=>set("scanCaption",event.target.value)}/>
+   </Field>
+   <Field label="عنوان العداد في Wallet" hint="عنوان عدد الأختام في Google Wallet، زي «Visits · الزيارات».">
+    <input value={draft.pointsLabel} maxLength={24} onChange={event=>set("pointsLabel",event.target.value)}/>
+   </Field>
+   <Field label="عنوان سطر العرض في Wallet" hint="عنوان سطر العرض في Google Wallet.">
+    <input value={draft.offerLabel} maxLength={24} onChange={event=>set("offerLabel",event.target.value)}/>
+   </Field>
+  </Sheet>}
+
+  {sheet==="notify"&&<Sheet title="الإشعارات" helper="ابعت عرض مؤقت لكل حاملي الكارت على Google Wallet." onClose={()=>setSheet("")}>
+   {onNotify?<button className="primary" type="button" onClick={()=>{setSheet("");onNotify()}}>افتح شاشة إرسال العرض</button>:<p>الإشعارات بتتبعت من شاشة الاستقبال.</p>}
+  </Sheet>}
+ </div>;
+}
