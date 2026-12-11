@@ -3,6 +3,7 @@ import {googleWalletReady, syncGoogleCard, notifyGoogleOffer, patchGoogleClass} 
 import {DEFAULT_PROGRAM_ID, listPrograms, programForStaff, resolveProgram, saveProgram} from "../../../lib/program.mjs";
 import {policyFromProgram, publicPolicy} from "../../../lib/policy.mjs";
 import {addServiceStamp, deleteService, listServices, memberServiceState, saveService, serviceTotal} from "../../../lib/services.mjs";
+import {claimCoupon, deleteCoupon, listCoupons, lookupClaim, memberCoupons, redeemClaim, saveCoupon} from "../../../lib/coupons.mjs";
 import {PIN_COOKIE, cleanPin, listStaff, loginOwner, loginPin, ownerAccount, recordVisit, saveOwnerAccount, saveStaff, staffFromCookie, staffStats} from "../../../lib/staff.mjs";
 import {database} from "../../../lib/db.mjs";
 import {env} from "cloudflare:workers";
@@ -84,6 +85,7 @@ async function state(req,program){
   ...publicPolicy(policy),
   member:card,
   services:card?await memberServiceState(env,program.id,card.id):[],
+  coupons:card?await memberCoupons(env,program.id,card.id):[],
   staff:isStaff,
   tableQr:!!program.tableKey,
   owner,
@@ -96,6 +98,7 @@ async function state(req,program){
  if(isStaff){
   body.program=programForStaff(program);
   body.serviceList=await listServices(env,program.id);
+  body.couponList=await listCoupons(env,program.id);
   if(owner||person?.role==="owner")body.ownerAccount=await ownerAccount(env,program.id);
   if(owner)body.programs=(await listPrograms(env)).map(programForStaff);
  }
@@ -214,7 +217,26 @@ export async function POST(req){
   if(!await member(req))return fail("auth",403);
   return json({recovery:cookie(req,"salon_card")});
  }
+ if(b.action==="couponClaim"){
+  const holder=await member(req);
+  if(!holder)return fail("auth",403);
+  const result=await claimCoupon(env,program.id,holder.id,String(b.couponId||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,12),now);
+  if(result.error)return fail(result.error,result.error==="missing"?404:409);
+  return json({code:result.code,expires:result.expires,coupons:await memberCoupons(env,program.id,holder.id)});
+ }
  if(!(await manager(req,program)))return fail("auth",403);
+ if(b.action==="coupons")return json({coupons:await listCoupons(env,program.id)});
+ if(b.action==="couponSave"){
+  const input=b.coupon&&typeof b.coupon==="object"?b.coupon:b;
+  const result=await saveCoupon(env,program.id,input,now);
+  if(result.error)return fail(result.error,result.error==="missing"?404:400);
+  return json({coupon:result.coupon,coupons:await listCoupons(env,program.id)});
+ }
+ if(b.action==="couponDelete"){
+  const result=await deleteCoupon(env,program.id,b.couponId);
+  if(result.error)return fail(result.error,result.error==="missing"?404:409);
+  return json({deleted:true,coupons:await listCoupons(env,program.id)});
+ }
  if(b.action==="services")return json({services:await listServices(env,program.id)});
  if(b.action==="serviceSave"){
   const input=b.service&&typeof b.service==="object"?b.service:b;
@@ -284,7 +306,7 @@ export async function POST(req){
  const id=String(b.id||"").trim().toUpperCase();
  // Stamping and redeeming are desk actions: they need a desk session, either the
  // shared reception password or a staff PIN, and it has to be this program's.
- if(["staffVisit","lookup","redeem","serviceVisit","serviceRedeem"].includes(b.action)){
+ if(["staffVisit","lookup","redeem","serviceVisit","serviceRedeem","couponLookup","couponRedeem"].includes(b.action)){
   const deskStaff=staff(req)||await staffFromCookie(env,program.id,cookie(req,PIN_COOKIE));
   if(!deskStaff)return fail("auth",403);
  }
@@ -307,6 +329,18 @@ export async function POST(req){
 // Multi-service: one stamp on one service. The service's own goal and cooldown
 // decide, and the legacy members.stamps total is kept as the sum of the service
 // counters so segments, exports and the Wallet pass stay truthful.
+ if(b.action==="couponLookup"){
+  const result=await lookupClaim(env,program.id,b.code);
+  if(result.error)return fail(result.error,result.error==="missing"?404:400);
+  return json({claim:result.claim});
+ }
+ if(b.action==="couponRedeem"){
+  const person=await actor(req,program);
+  const result=await redeemClaim(env,program.id,b.code,person?.name||person?.id||"",now);
+  if(result.error)return fail(result.error,result.error==="missing"?404:409);
+  const claim=await lookupClaim(env,program.id,b.code);
+  return json({notice:"couponRedeemed",claim:claim.claim||null});
+ }
  if(b.action==="serviceVisit"){
   const serviceId=String(b.serviceId||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,12);
   const holder=await db.prepare("SELECT id FROM members WHERE id=? AND program_id=?").bind(id,program.id).first();
