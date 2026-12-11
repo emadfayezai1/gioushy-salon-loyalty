@@ -348,7 +348,7 @@ export default function CardSettings({program,programs,onSaved,onBack,onNotify})
   </Sheet>}
 
   {sheet==="mode"&&<Sheet title="نوع الكارت" helper="تغيير النوع بيغيّر شكل الكارت على تليفون العميل وطريقة جمع المكافأة." onClose={()=>setSheet("")}>
-   <Field label="نوع الكارت" hint="الأختام: زيارة = ختم. النقاط: كل زيارة بتضيف عدد نقاط. الخصم: العضو بياخد نسبة خصم من غير ما يجمع حاجة.">
+   <Field label="اختار النوع" hint="الأختام: زيارة = ختم. النقاط: كل زيارة بتضيف عدد نقاط. الخصم: العضو بياخد نسبة خصم من غير ما يجمع حاجة.">
     <div className="mode-options">{MODE_KEYS.map(key=>
      <button key={key} type="button" className={"mode-option"+((draft.mode||"stamps")===key?" active":"")} onClick={()=>set("mode",key)}>
       <span><b>{MODE_LABELS[key]}</b><small>{MODE_HINTS[key]}</small></span>
