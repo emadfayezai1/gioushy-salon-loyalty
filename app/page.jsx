@@ -444,14 +444,14 @@ export default function Home(){
 }
 
 const PRESETS=[
- {key:"cafe",label:"كافيه",emoji:"☕",reward:"مشروب مجاني",goal:8},
- {key:"restaurant",label:"مطعم",emoji:"🍽️",reward:"وجبة مجانية",goal:10},
- {key:"dentist",label:"عيادة أسنان",emoji:"🦷",reward:"تنظيف مجاني",goal:5},
- {key:"clinic",label:"عيادة",emoji:"🩺",reward:"كشف مجاني",goal:5},
- {key:"carwash",label:"غسيل عربيات",emoji:"🚗",reward:"غسلة مجانية",goal:6},
- {key:"barber",label:"حلاق",emoji:"💈",reward:"حلاقة مجانية",goal:6},
- {key:"beauty",label:"بيوتي سنتر",emoji:"💅",reward:"خدمة مجانية",goal:6},
- {key:"other",label:"حاجة تانية",emoji:"✨",reward:"",goal:5}
+ {key:"cafe",label:"كافيه",reward:"مشروب مجاني",goal:8},
+ {key:"restaurant",label:"مطعم",reward:"وجبة مجانية",goal:10},
+ {key:"dentist",label:"عيادة أسنان",reward:"تنظيف مجاني",goal:5},
+ {key:"clinic",label:"عيادة",reward:"كشف مجاني",goal:5},
+ {key:"carwash",label:"غسيل عربيات",reward:"غسلة مجانية",goal:6},
+ {key:"barber",label:"حلاق",reward:"حلاقة مجانية",goal:6},
+ {key:"beauty",label:"بيوتي سنتر",reward:"خدمة مجانية",goal:6},
+ {key:"other",label:"حاجة تانية",reward:"",goal:5}
 ];
 
 const TYPES=[
@@ -479,7 +479,7 @@ function CardWizard({shopName,programId,onDone,busy}){
 
  if(launched)return <div className="wizard">
   <div className="wizard-body wizard-done">
-   <h2>مبروك! 🎉 كارتك شغّال</h2>
+   <h2>مبروك!  كارتك شغّال</h2>
    <p className="wizard-note">يلا نجرّبه سوا: ضيفه على محفظة موبايلك واختم أول ختم.</p>
    <div className="wizard-celebrate">
     <strong>1. ضيف الكارت على محفظة موبايلك</strong>
@@ -522,7 +522,7 @@ function CardWizard({shopName,programId,onDone,busy}){
 
   <div className="wizard-body">
    {current==="type"&&<section>
-    <h2>زباينك هيجمعوا إيه؟ 👇</h2>
+    <h2>زباينك هيجمعوا إيه؟ </h2>
     <div className="wizard-grid">
      {TYPES.map(ty=><button key={ty.key} type="button" disabled={ty.soon} className={mode===ty.key?"tile on":"tile"}
       onClick={()=>{setMode(ty.key);next();}}>
@@ -532,11 +532,11 @@ function CardWizard({shopName,programId,onDone,busy}){
    </section>}
 
    {current==="business"&&<section>
-    <h2>محلك إيه؟ 🏪 اختار وأنا أجهّزلك الكارت</h2>
+    <h2>محلك إيه؟  اختار وأنا أجهّزلك الكارت</h2>
     <div className="wizard-grid">
      {PRESETS.map(p=><button key={p.key} type="button" className={preset?.key===p.key?"tile on":"tile"}
       onClick={()=>{pickPreset(p);next();}}>
-      <b>{p.emoji} {p.label}</b><small>{p.reward?p.reward+" · "+p.goal+" أختام":"هتختار الهدية"}</small>
+      <b>{p.label}</b><small>{p.reward?p.reward+" · "+p.goal+" أختام":"هتختار الهدية"}</small>
      </button>)}
     </div>
     <p className="wizard-note">مش لازم تختار صح من أول مرة. الهدية وعدد الأختام وشكل الكارت تقدر تغيّرهم في أي وقت.</p>
@@ -561,7 +561,7 @@ function CardWizard({shopName,programId,onDone,busy}){
    </section>}
 
    {current==="review"&&<section>
-    <h2>الكارت جاهز! 🎉 راجعه، ولو تمام دوس «اعمل الكارت»</h2>
+    <h2>الكارت جاهز!  راجعه، ولو تمام دوس «اعمل الكارت»</h2>
     <ul className="wizard-summary">
      <li><small>نوع الكارت</small><b>{mode==="points"?"نقاط":"أختام"}</b></li>
      <li><small>الهدية</small><b>{reward||"—"}</b></li>
