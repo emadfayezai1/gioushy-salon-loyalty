@@ -856,3 +856,5 @@ main:has(.editor) .customer-row{border-radius:16px;box-shadow:var(--shadow-1)}
  .landing-form h2{font-size:clamp(1.15rem,5.4vw,1.5rem)}
  .landing-form-copy p{display:none}
 }
+.head-signin{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:8px 16px;font-weight:800;font-size:13.5px;text-decoration:none}
+.head-signin:hover{border-color:var(--orange);color:var(--orange-deep)}
