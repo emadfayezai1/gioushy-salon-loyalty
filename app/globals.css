@@ -208,3 +208,13 @@ main:has(.membership){max-width:720px}
 .svc-dots-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .svc-dots-row b{direction:ltr;font-size:14px}
 .svc-line small{color:var(--muted);font-size:12.5px}
+.mode-discount{display:grid;justify-items:center;gap:6px;background:#f7f1e6;border:1px solid var(--line);border-radius:14px;padding:18px;margin:14px 0;text-align:center}
+.mode-discount b{font:700 2rem/1 Cairo,sans-serif;color:var(--charcoal)}
+.mode-discount small{color:var(--muted);font-size:12.5px}
+.points-balance{display:grid;gap:8px;margin:16px 0}
+.points-bar{height:12px;border-radius:8px;background:#ece4d7;overflow:hidden}
+.points-bar i{display:block;height:100%;background:var(--charcoal);border-radius:8px}
+.points-balance small{color:var(--muted);font-size:12.5px;text-align:center}
+.pass-discount{display:grid;justify-items:center;gap:2px;text-align:center}
+.pass-discount b{font:700 1.6rem/1 Cairo,sans-serif}
+.pass-discount span{font-size:12px;opacity:.85}
