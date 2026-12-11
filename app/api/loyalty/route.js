@@ -48,6 +48,11 @@ function cleanProgramPatch(input){
   patch[field]=value;
  }
  if("cardLayout" in input)patch.cardLayout=input.cardLayout==="two-rows"?"two-rows":"row";
+ if("stampsPerRow" in input){
+  const value=Number(input.stampsPerRow);
+  if(!Number.isInteger(value)||value<0||value>6)return {error:"details"};
+  patch.stampsPerRow=value;
+ }
  return {patch};
 }
 
