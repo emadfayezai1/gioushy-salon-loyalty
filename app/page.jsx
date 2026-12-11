@@ -324,7 +324,7 @@ export default function Home(){
     <h1>{data.programName||data.shopName||""}</h1>
     <p>{mode==="restore"?t("استرجع كارتك","Restore your card"):t("انضم لبرنامج الولاء","Join our rewards program today")}</p>
    </header>
-   <form className="join-page-form" onSubmit={form(async fields=>{const phone=String(fields.phone||"").trim();const v=await post({action:mode==="restore"?"restore":"register",scan:sessionStorage.getItem("visit"),ref:sessionStorage.getItem("ref"),...fields,phone:mode==="restore"?phone:(cc==="+20"?phone:cc+phone.replace(/^0+/,""))});if(v.recovery)R(v.recovery);M("card");await refresh()})}>
+   <form className="join-page-form" onSubmit={form(async fields=>{const phone=String(fields.phone||"").trim();const v=await post({action:mode==="restore"?"restore":"register",public:true,scan:sessionStorage.getItem("visit"),ref:sessionStorage.getItem("ref"),...fields,phone:mode==="restore"?phone:(cc==="+20"?phone:cc+phone.replace(/^0+/,""))});if(v.recovery)R(v.recovery);M("card");await refresh()})}>
     {mode==="restore"?input(t("كود الاسترجاع","Recovery code"),"key"):<>
      {input(t("الاسم الكامل","Full name"),"name",{maxLength:70,autoComplete:"name",placeholder:t("مثال: أحمد عاصم","e.g. Ahmed Assem")})}
      <label>{t("رقم الموبايل","Phone number")}
