@@ -149,3 +149,25 @@ h1,h2{font-family:Cairo,"Segoe UI",Tahoma,sans-serif;letter-spacing:-.01em}
 
 /* ---------- header logo sizing ---------- */
 header img{height:46px;width:auto;max-width:190px;object-fit:contain;display:block}
+
+/* ---------- dashboard shell ---------- */
+main{max-width:1180px}
+main:has(.membership){max-width:720px}
+.shell-nav{display:flex;flex-wrap:wrap;gap:6px;background:#fffcf7;border:1px solid var(--line);border-radius:14px;padding:8px;margin:0 0 18px}
+.shell-tab{border:0;background:none;font:inherit;font-size:14px;color:#544f48;padding:8px 14px;border-radius:10px;cursor:pointer}
+.shell-tab.active{background:#22211f;color:#fff}
+.shell-tab:disabled{opacity:.45;cursor:default}
+@media (max-width:760px){.shell-nav{overflow-x:auto;flex-wrap:nowrap}.shell-tab{white-space:nowrap}}
+.segment-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+@media (max-width:900px){.segment-row{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:560px){.segment-row{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.segment{min-width:0}
+.customer-row{padding:10px 14px}
+.pass{padding:22px 20px 18px;gap:14px}
+.pass-stamps span{width:44px;height:44px;font-size:19px}
+
+/* ---------- staff rows ---------- */
+.staff-row{grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr)) auto;padding:10px 14px}
+.staff-row .customer-id small{text-align:right;font-size:11.5px;color:var(--muted)}
+.staff-row .customer-meta small{font-size:11px}
+@media (max-width:760px){.staff-row{grid-template-columns:1fr 1fr}}
