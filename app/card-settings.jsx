@@ -7,6 +7,8 @@ const STAMP_PRESETS=[["●","○"],["★","☆"],["♥","♡"],["✦","✧"],["�
 const BRAND_SQUARE="https://raw.githubusercontent.com/emadfayezai1/gioushy-brand/main/2-logo-square.png";
 const BRAND_WIDE="https://raw.githubusercontent.com/emadfayezai1/gioushy-brand/main/1-logo-wide.png";
 const COOLDOWN_PRESETS=[12,24,48,72];
+const MODE_LABELS={stamps:"كارت أختام",points:"كارت نقاط",discount:"كارت خصم"};
+const MODE_KEYS=["stamps","points","discount"];
 const MESSAGES={
  saved:"اتحفظ على الموقع، واتظبط على Google Wallet.",
  savedWalletPending:"اتحفظ على الموقع. تعذّر تحديث Google Wallet دلوقتي، جرّب تحفظ تاني بعد شوية.",
@@ -165,13 +167,16 @@ export default function CardSettings({program,programs,onSaved,onBack,onNotify})
       <button className="pass-shop" type="button" onClick={()=>setSheet("identity")}>{draft.shopName||"اسم المحل"}</button>
       <button className="pass-badge" type="button" onClick={()=>setSheet("stamps")}><small>{draft.rewardLabel||"المكافأة"}</small><b>CARD</b></button>
      </div>
-     <button className="pass-band" type="button" onClick={()=>setSheet("stamps")}>
+     {(draft.mode||"stamps")==="discount"?<button className="pass-band pass-discount" type="button" onClick={()=>setSheet("mode")}>
+      <b>{Number(draft.discount)||10}%</b>
+      <span>خصم لكل الأعضاء</span>
+     </button>:<button className="pass-band" type="button" onClick={()=>setSheet("stamps")}>
       <div className="pass-stamps rows">{stampRow}</div>
       <div className="pass-scan" onClick={event=>{event.stopPropagation();setSheet("rules")}}><span>{draft.scanCaption||"امسح للختم"}</span><i>▣</i></div>
-     </button>
+     </button>}
      <div className="pass-bottom">
       <button className="pass-reward" type="button" onClick={()=>setSheet("stamps")}><small>{draft.rewardLabel||"المكافأة"}</small><b>{passReward||"اسم المكافأة"}</b></button>
-      <button className="pass-count" type="button" onClick={()=>setSheet("stamps")}><small>{shown?shown.name:draft.stampsLabel||"الأختام"}</small><b>{sample} / {passGoal}</b></button>
+      <button className="pass-count" type="button" onClick={()=>setSheet("stamps")}><small>{shown?shown.name:(draft.mode||"stamps")==="points"?"نقاط":draft.stampsLabel||"الأختام"}</small><b>{sample} / {passGoal}</b></button>
      </div>
      <div className="pass-qr"><img src="/api/loyalty?qr" alt="رمز QR" onError={event=>{event.currentTarget.style.display="none"}}/></div>
     </div>:<div className="pass pass-back" style={{background:draft.color,color:draft.textColor}}>
@@ -201,6 +206,9 @@ export default function CardSettings({program,programs,onSaved,onBack,onNotify})
     </button>
     <button className="group" type="button" onClick={()=>setSheet("colors")}>
      <span><b>الألوان</b><small>لون الكارت ولون الكلام</small></span><em><i className="chip" style={{background:draft.color}}/><i className="chip" style={{background:draft.textColor}}/></em>
+    </button>
+    <button className="group" type="button" onClick={()=>setSheet("mode")}>
+     <span><b>نوع الكارت</b><small>أختام، نقاط، أو خصم لكل الأعضاء</small></span><em>{MODE_LABELS[draft.mode||"stamps"]}</em>
     </button>
     <button className="group" type="button" onClick={()=>setSheet("stamps")}>
      <span><b>الأختام والمكافأة</b><small>عدد الأختام وشكلها واسم المكافأة</small></span><em>{goal} ختم · {draft.rewardText||"بدون مكافأة"}</em>
@@ -259,6 +267,33 @@ export default function CardSettings({program,programs,onSaved,onBack,onNotify})
     <Swatches value={draft.textColor} options={TEXT_PRESETS} onPick={color=>set("textColor",color)}/>
     <input dir="ltr" value={draft.textColor} maxLength={7} onChange={event=>set("textColor",event.target.value)}/>
    </Field>
+  </Sheet>}
+
+  {sheet==="mode"&&<Sheet title="نوع الكارت" helper="تغيير النوع بيغيّر شكل الكارت على تليفون العميل وطريقة جمع المكافأة." onClose={()=>setSheet("")}>
+   <Field label="نوع الكارت" hint="الأختام: زيارة = ختم. النقاط: كل زيارة بتضيف عدد نقاط. الخصم: العضو بياخد نسبة خصم من غير ما يجمع حاجة.">
+    <div className="chips-row">{MODE_KEYS.map(key=>
+     <button key={key} type="button" className={"chip-btn"+((draft.mode||"stamps")===key?" active":"")} onClick={()=>set("mode",key)}>{MODE_LABELS[key]}</button>)}
+    </div>
+   </Field>
+   {(draft.mode||"stamps")==="points"&&<>
+    <Field label="نقاط لكل زيارة" hint="عدد النقاط اللي بتتضاف في الزيارة الواحدة.">
+     <div className="stepper">
+      <button type="button" onClick={()=>set("pointsPerVisit",Math.max(1,(Number(draft.pointsPerVisit)||1)-1))}>−</button>
+      <b>{Number(draft.pointsPerVisit)||1}</b>
+      <button type="button" onClick={()=>set("pointsPerVisit",Math.min(100,(Number(draft.pointsPerVisit)||1)+1))}>+</button>
+     </div>
+    </Field>
+    <Field label="النقاط المطلوبة للمكافأة" hint="لما العميل يوصل للنقاط دي بيستلم المكافأة.">
+     <div className="stepper">
+      <button type="button" onClick={()=>set("goal",Math.max(1,goal-5))}>−</button>
+      <b>{goal}</b>
+      <button type="button" onClick={()=>set("goal",Math.min(20,goal+5))}>+</button>
+     </div>
+    </Field>
+   </>}
+   {(draft.mode||"stamps")==="discount"&&<Field label="نسبة الخصم لكل الأعضاء" hint="كل من يفتح كارت بياخد النسبة دي على كل زيارة، ومفيش أختام تتجمع.">
+    <input type="number" min="1" max="100" value={draft.discount} onChange={event=>set("discount",Number(event.target.value))}/>
+   </Field>}
   </Sheet>}
 
   {sheet==="stamps"&&<Sheet title="الأختام والمكافأة" helper="عدد الأختام وشكلها واسم المكافأة اللي العميل بياخدها." onClose={()=>setSheet("")}>
