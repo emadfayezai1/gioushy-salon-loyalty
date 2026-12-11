@@ -113,7 +113,7 @@ async function state(req,program){
   appleUpdates:appleUpdatesReady(env),
   setupOpen:!(await ownerAccount(env,program.id)),
   platform:{name:platformName(env)},
-  build:"wallet-layout-2"
+  build:"tenancy-1"
  };
  if(isStaff){
   body.program=programForStaff(program);
