@@ -2,6 +2,7 @@
 import {useEffect,useState} from "react";
 import CardScanner from "./card-scanner";
 import CardSettings from "./card-settings";
+import Customers from "./customers";
 const messages={
  offerSent:["جوجل قبِل إشعار العرض.","Google accepted the offer notification."],
  offerLimit:["جوجل وقف الإرسال بسبب حد الإشعارات. جرّب لاحقًا.","Google’s notification limit was reached. Try later."],
@@ -69,7 +70,7 @@ export default function Home(){
  const input=(label,key,props={})=><label>{label}<input name={key} required {...props}/></label>;
  const submit=(a,b)=><button className="primary" disabled={busy||!loaded}>{t(a,b)}</button>;
  return <><header><img src="/gioushy.png" alt="Gioushy Beauty Salon"/><button className="lang" onClick={()=>{E(!en);localStorage.setItem("lang",en?"ar":"en")}}>{en?"العربية":"English"}</button></header><main>
- {mode==="settings"?null:mode!=="admin"?<><h1>{t("كارت الولاء","Loyalty card")}</h1><div className="membership"><svg className="wave" viewBox="0 0 500 220" preserveAspectRatio="none" aria-hidden="true">{Array.from({length:38},(_,i)=><path key={i} d={'M '+(165+i*3)+' -20 C '+(400+i*1.7)+' 100 '+(160+i*3)+' 150 '+(370+i*4)+' 245'}/>)}</svg><div className="cardbrand">GIOUSHY <small>BEAUTY SALON</small></div><div className="cardbase"><div className="cardidentity"><span>{m?m.name:t("بطاقة العضوية","Membership card")}</span><span dir="ltr">{m?m.id:"LOYALTY"}</span></div>{m&&<div className="member-qr-wrap"><img className="member-qr" src="/api/loyalty?memberQr" alt={t("رمز QR الخاص بكارت عضويتك","Your loyalty card QR code")}/><small>{t("امسحيه عند الاستقبال","Scan at reception")}</small></div>}</div></div>
+ {mode==="settings"||mode==="customers"?null:mode!=="admin"?<><h1>{t("كارت الولاء","Loyalty card")}</h1><div className="membership"><svg className="wave" viewBox="0 0 500 220" preserveAspectRatio="none" aria-hidden="true">{Array.from({length:38},(_,i)=><path key={i} d={'M '+(165+i*3)+' -20 C '+(400+i*1.7)+' 100 '+(160+i*3)+' 150 '+(370+i*4)+' 245'}/>)}</svg><div className="cardbrand">GIOUSHY <small>BEAUTY SALON</small></div><div className="cardbase"><div className="cardidentity"><span>{m?m.name:t("بطاقة العضوية","Membership card")}</span><span dir="ltr">{m?m.id:"LOYALTY"}</span></div>{m&&<div className="member-qr-wrap"><img className="member-qr" src="/api/loyalty?memberQr" alt={t("رمز QR الخاص بكارت عضويتك","Your loyalty card QR code")}/><small>{t("امسحيه عند الاستقبال","Scan at reception")}</small></div>}</div></div>
  {m&&<div className="wallet" style={{display:"block",textAlign:"center"}}>{data.googleWallet?<a style={{display:"block"}} href="/api/google-wallet">Add to Google Wallet</a>:<div className="wallet-pending"><button className="primary" disabled>{t("إضافة إلى Google Wallet","Add to Google Wallet")}</button><small>{t("جاهز للإضافة بعد تفعيل Google Wallet","Ready after Google Wallet activation")}</small></div>}</div>}
  <section className="progress"><div className="row"><h2>{t("رصيد الزيارات","Visit balance")}</h2><b>{count} / {goal}</b></div><div className="stamps">{Array.from({length:goal},(_,i)=><span className={i<count?"filled":""} key={i}>{i<count?"✓":i+1}</span>)}<span className="gift">✧</span></div><strong>{reward}</strong>{data.offerText&&<p>{data.offerText}</p>}<p>{t("بعد "+goal+" زيارات، اختار براشينج للشعر أو باديكير في الزيارة التالية.","After "+goal+" visits, choose hair brushing or a pedicure on your next visit.")}</p></section>
  {notice&&<aside role="status">{messages[notice]?.[+en]}</aside>}
@@ -78,7 +79,7 @@ export default function Home(){
  {recovery&&<aside>{t("احتفظ بالكود ده عشان تفتح كارتك على جهاز تاني.","Save this code to open your card on another device.")}<code>{recovery}</code></aside>}
  <div className="wallet"><strong>Apple Wallet</strong>{data.wallet&&m?<a href="/api/wallet">{t("إضافة إلى Apple Wallet","Add to Apple Wallet")}</a>:<span>{data.wallet?t("افتح كارتك للإضافة","Join to add"):t("في انتظار التفعيل","Pending activation")}</span>}</div></>:<>
  <h1>{t("إدارة الصالون","Salon desk")}</h1>
- <section className="desk-hero"><div><strong>شكل الكارت</strong><p>{t("عدّل اللوجو والاسم والألوان والأختام من مكان واحد.","Edit the logo, name, colours and stamps in one place.")}</p></div><button className="primary" disabled={!data.staff} onClick={()=>M("settings")}>تعديل الكارت</button></section>{notice&&<aside role="status">{messages[notice]?.[+en]}</aside>}
+ <section className="desk-hero"><div><strong>شكل الكارت</strong><p>{t("عدّل اللوجو والاسم والألوان والأختام من مكان واحد.","Edit the logo, name, colours and stamps in one place.")}</p></div><div className="hero-actions"><button className="link" disabled={!data.staff} onClick={()=>M("customers")}>العملاء</button><button className="primary" disabled={!data.staff} onClick={()=>M("settings")}>تعديل الكارت</button></div></section>{notice&&<aside role="status">{messages[notice]?.[+en]}</aside>}
  {walletWarning&&<aside role="status">{t("اتحفظ على الموقع. تعذّر تحديث Google Wallet الآن.","Saved on the site. Google Wallet could not be updated.")}</aside>}{!data.staff?<section><form onSubmit={form(async f=>{await post({action:"staff",...f});await refresh()})}>{input(t("كلمة مرور الاستقبال","Reception password"),"key",{type:"password"})}{submit("دخول","Sign in")}</form></section>:<>
  <section>
  <h2>{t("تسجيل الزيارة وصرف المكافأة","Check-in and rewards")}</h2>
@@ -121,6 +122,7 @@ export default function Home(){
   {offerResult.incomplete&&<p>{t("إرسال Apple اتوقف قبل ما يخلص.","Apple delivery stopped before the broadcast completed.")}</p>}
  </aside>}
  </section><button className="link" onClick={()=>run(async()=>{await post({action:"logout"});await refresh()})}>{t("خروج الاستقبال","Sign out of reception")}</button></>}</>}
+ {mode==="customers"&&data.staff&&<Customers program={data.program} onBack={()=>M("admin")}/>}
  {mode==="settings"&&data.staff&&<CardSettings program={data.program} programs={data.programs} onSaved={refresh} onBack={()=>M("admin")} onNotify={()=>M("admin")}/>}
  <footer><button className="link" onClick={()=>switchMode(mode==="admin"?"card":"admin")}>{mode==="admin"?t("الرجوع للكارت","Back to card"):t("دخول الاستقبال","Reception sign-in")}</button></footer></main></>
 }
