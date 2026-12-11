@@ -804,3 +804,8 @@ main:has(.editor) .customer-row{border-radius:16px;box-shadow:var(--shadow-1)}
 .wizard-actions{display:flex;gap:10px}
 .wizard-actions .primary{flex:1;background:var(--orange);border-color:var(--orange);color:#fff}
 .wizard-actions .primary:hover{background:var(--orange-deep);border-color:var(--orange-deep)}
+.wizard-done{gap:16px}
+.wizard-celebrate{display:grid;gap:8px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px}
+.wizard-celebrate strong{font-size:15px;font-weight:800}
+.wizard-qr{display:flex;justify-content:center;padding:6px 0}
+.wizard-qr img{width:180px;height:180px}
