@@ -127,7 +127,7 @@ export default function Console(){
 
   {tab==="overview"&&<section className="cn-body">
    <div className="cn-kpis">
-    <div><small>إجمالي الأماكن</small><b>{overview?.businesses?.total??0}</b></div>
+    <div><small>إجمالي الأماكن</small><b>{places.length}</b></div>
     <div><small>في التجربة</small><b>{overview?.businesses?.trial??0}</b></div>
     <div><small>مفعّل</small><b>{overview?.businesses?.active??0}</b></div>
     <div><small>موقوف</small><b>{overview?.businesses?.stopped??0}</b></div>
