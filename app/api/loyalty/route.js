@@ -575,10 +575,10 @@ export async function POST(req){
   if(b.action==="consolePlaceDelete"){
    const id=String(b.id||"").trim();
    if(!id)return fail("details");
-   if(id===DEFAULT_PROGRAM_ID)return fail("forbidden",403);
-   // A place an owner signs in to is never deleted, whatever state it is in.
+   if(id===DEFAULT_PROGRAM_ID)return json({error:"forbidden",message:"الصف الافتراضي مش محل، فمش بيتحذف."},403);
+   // A place an owner signs in to goes with its staff rows and its members.
    const owned=await db2.prepare("SELECT id FROM staff WHERE program_id=? AND role='owner' LIMIT 1").bind(id).first().catch(()=>null);
-   if(owned)return json({error:"hasOwner"},409);
+   await db2.prepare("DELETE FROM staff WHERE program_id=?").bind(id).run().catch(()=>{});
    await db2.prepare("DELETE FROM members WHERE program_id=?").bind(id).run().catch(()=>{});
    await db2.prepare("DELETE FROM visits WHERE program_id=?").bind(id).run().catch(()=>{});
    await db2.prepare("DELETE FROM notification_log WHERE program_id=?").bind(id).run().catch(()=>{});
@@ -592,7 +592,7 @@ export async function POST(req){
   if(b.action==="consolePlaceForceDelete"){
    const id=String(b.id||"").trim();
    if(!id||id!==String(b.confirm||"").trim())return fail("details");
-   if(id===DEFAULT_PROGRAM_ID)return fail("forbidden",403);
+   if(id===DEFAULT_PROGRAM_ID)return json({error:"forbidden",message:"الصف الافتراضي مش محل، فمش بيتحذف."},403);
    await db2.prepare("DELETE FROM staff WHERE program_id=?").bind(id).run().catch(()=>{});
    await db2.prepare("DELETE FROM members WHERE program_id=?").bind(id).run().catch(()=>{});
    await db2.prepare("DELETE FROM visits WHERE program_id=?").bind(id).run().catch(()=>{});
