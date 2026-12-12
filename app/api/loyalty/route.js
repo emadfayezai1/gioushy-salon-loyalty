@@ -395,7 +395,7 @@ export async function POST(req){
   (names.results||[]).forEach(row=>{nameOf[row.id]=row.name||""});
   // Registrations in the range come from the member rows themselves, so a
   // customer who signed up and has not visited yet still counts as new.
-  const joins=await db.prepare("SELECT SUM(CASE WHEN created_at>=? THEN 1 ELSE 0 END) AS newcomers,SUM(CASE WHEN created_at<? AND created_at>0 THEN 1 ELSE 0 END) AS returning FROM members WHERE program_id=?").bind(since,since,program.id).first();
+  const joins=await db.prepare("SELECT SUM(CASE WHEN created_at>=? THEN 1 ELSE 0 END) AS newcomers,SUM(CASE WHEN created_at<? AND created_at>0 THEN 1 ELSE 0 END) AS returnees FROM members WHERE program_id=?").bind(since,since,program.id).first();
   let repeaters=0,bands=[0,0,0],top=[];
   const day=86400000;
   (perMember.results||[]).forEach(row=>{
@@ -421,7 +421,7 @@ export async function POST(req){
   return json({
    range,
    totals:{members:Number(totals.total||0),rewardReady:Number(totals.reward||0)},
-   loyalty:{newcomers:Number(joins.newcomers||0),returning:Number(joins.returning||0),active:activeMembers,repeaters,repeatRate:activeMembers?Math.round(repeaters*100/activeMembers):0},
+   loyalty:{newcomers:Number(joins.newcomers||0),returning:Number(joins.returnees||0),active:activeMembers,repeaters,repeatRate:activeMembers?Math.round(repeaters*100/activeMembers):0},
    visits:{inRange:Number(inRange.visits||0),avgPerDay:Math.round(avgPerDay*10)/10,busiestDay:busiest?busiest.day:"",busiestCount:busiest?busiest.visits:0,series},
    idle:{early:bands[0],mid:bands[1],gone:bands[2]},
    top:top.slice(0,5),
