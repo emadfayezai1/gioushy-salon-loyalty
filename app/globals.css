@@ -1329,4 +1329,4 @@ main:has(.editor) .customer-row{border-radius:16px;box-shadow:var(--shadow-1)}
 .hm-video strong{display:block;font-size:13.5px;color:#241f1a}
 .hm-video p{margin:2px 0 0;font-size:12px;color:#8a7f70;line-height:1.6}
 .hm-video-soon{font-size:11px;color:#e8720c;white-space:nowrap}
-.hm-fig{min-height:104px;justify-content:space-between}
+.hm-fig{min-height:86px}
