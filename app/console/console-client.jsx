@@ -19,7 +19,7 @@ function dayText(ms){
 async function post(body){
  const response=await fetch("/api/loyalty",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
  const data=await response.json().catch(()=>({}));
- if(!response.ok)throw Error(data.error||"network");
+ if(!response.ok)throw Error(data.message||data.error||"network");
  return data;
 }
 
@@ -189,7 +189,7 @@ export default function Console(){
         <button type="button" className="danger" onClick={async()=>{
          setNote("");
          try{await post({action:"consolePlaceDelete",id:place.id});setNote("اتحذف "+place.shopName+".");await loadAll()}
-         catch{setNote("ماحصلش الحذف.")}
+         catch(e){setNote(e.message&&e.message!=="network"?e.message:"ماحصلش الحذف.")}
         }}>حذف</button>
        </div>
       </article>)}
