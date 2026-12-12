@@ -1034,3 +1034,8 @@ main:has(.editor) .customer-row{border-radius:16px;box-shadow:var(--shadow-1)}
 .more-tile:disabled{opacity:.45}
 .more-out{background:#fff;border:1px solid #f0cfc6;color:#c8462c;border-radius:14px;padding:14px;font:800 13.5px inherit;cursor:pointer;font-family:inherit}
 .lp-auth-back{display:block;margin-top:10px;font-size:12.5px;color:#8b8378;text-decoration:none}
+/* ---- logo upload ---- */
+.logo-upload{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:linear-gradient(180deg,#ff8a3d,var(--orange));color:#fff;border-radius:10px;padding:11px 16px;font:800 13px Cairo,Inter,sans-serif;cursor:pointer}
+.logo-upload input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.logo-error{display:block;margin-top:6px;color:#c8462c;font-size:12px}
+.logo-thumb{border-radius:10px;border:1px solid var(--line);background:#fff;max-width:88px;max-height:88px;object-fit:contain}
