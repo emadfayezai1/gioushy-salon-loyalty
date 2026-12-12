@@ -90,6 +90,8 @@ export default function CardSettings({program,programs,onSaved,onBack,onNotify})
  const [tiers,setTiers]=useState([]);
  const [tier,setTier]=useState({id:"",name:"",threshold:0,perk:""});
  const [tierStatus,setTierStatus]=useState("");
+ const [logoBusy,setLogoBusy]=useState(false);
+ const [logoError,setLogoError]=useState("");
  const dirty=useMemo(()=>JSON.stringify(draft)!==JSON.stringify(saved)||staged>0,[draft,saved,staged]);
  const tabIndex=Math.max(0,TABS.findIndex(item=>item.key===tab));
  const goal=Math.min(20,Math.max(1,Number(draft.goal)||5));
@@ -100,6 +102,27 @@ export default function CardSettings({program,programs,onSaved,onBack,onNotify})
  const sample=Math.min(passGoal,2);
  const set=(field,value)=>setDraft(current=>({...current,[field]:value}));
  const cooldownLine=(Number(draft.cooldownHours)||24)===24?"زيارة واحدة كل يوم":"زيارة واحدة كل "+draft.cooldownHours+" ساعة";
+
+ async function uploadLogo(event,field="logoUrl",square=true){
+  const file=event.target.files&&event.target.files[0];
+  if(!file)return;
+  setLogoError("");
+  if(!/^image\/(png|jpeg|webp)$/.test(file.type)){setLogoError("الصورة لازم تكون PNG أو JPG.");return}
+  if(file.size>300*1024){setLogoError("الصورة أكبر من ٣٠٠ كيلوبايت.");return}
+  const dataUrl=await new Promise(done=>{const reader=new FileReader();reader.onload=()=>done(String(reader.result||""));reader.readAsDataURL(file)});
+  if(square){
+   const squared=await new Promise(done=>{const img=new Image();img.onload=()=>done(Math.abs(img.width-img.height)<=Math.max(8,img.width*0.02));img.onerror=()=>done(false);img.src=dataUrl});
+   if(!squared){setLogoError("اللوجو المربع لازم يكون عرضه قد طوله.");return}
+  }
+  setLogoBusy(true);
+  try{
+   const response=await fetch("/api/loyalty",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"uploadLogo",programId:draft.id,dataUrl})});
+   const value=await response.json();
+   if(!response.ok)throw Error(value.error||"network");
+   set(field,value.logoUrl);
+  }catch{setLogoError("مقدرناش نرفع الصورة. جرّب تاني.")}
+  finally{setLogoBusy(false)}
+ }
 
  async function save(){
   setBusy(true);setStatus("");
@@ -281,25 +304,29 @@ export default function CardSettings({program,programs,onSaved,onBack,onNotify})
    <Field label="اسم المحل" hint="الاسم اللي العميل بيشوفه على الكارت وفي Google Wallet.">
     <input value={draft.shopName} maxLength={60} onChange={event=>set("shopName",event.target.value)}/>
    </Field>
-   <Field label="اللوجو" hint="صورة مربعة بخلفية شفافة، الأفضل 660×660 بكسل.">
+   <Field label="اللوجو" hint="صورة مربعة بخلفية شفافة، الأفضل 660×660 بكسل، وأقل من ٣٠٠ كيلوبايت.">
     <div className="logo-row">
-     <input dir="ltr" value={draft.logoUrl} maxLength={400} onChange={event=>set("logoUrl",event.target.value)} placeholder="https://..."/>
      {draft.logoUrl&&<img className="logo-thumb" src={draft.logoUrl} alt=""/>}
-    </div>
-    <div className="chips-row">
+     <label className="logo-upload">
+      <input type="file" accept="image/png,image/jpeg,image/webp" onChange={event=>uploadLogo(event,"logoUrl",true)}/>
+      {logoBusy?"بيترفع…":draft.logoUrl?"تغيير اللوجو":"ارفع اللوجو"}
+     </label>
+     {draft.logoUrl&&<button type="button" className="chip-btn" onClick={()=>set("logoUrl","")}>من غير لوجو</button>}
      {draft.id==="gioushy"&&<button type="button" className="chip-btn" onClick={()=>set("logoUrl",BRAND_SQUARE)}>لوجو جيوشي</button>}
-     <button type="button" className="chip-btn" onClick={()=>set("logoUrl","")}>من غير لوجو</button>
     </div>
+    {logoError&&<small className="logo-error">{logoError}</small>}
    </Field>
-   <Field label="اللوجو العريض" hint="نسخة عريضة بتظهر في أعلى الكارت في Google Wallet، الأفضل 1032×336.">
+   <Field label="اللوجو العريض" hint="نسخة عريضة بتظهر في أعلى الكارت في Google Wallet، الأفضل 1032×336، وأقل من ٣٠٠ كيلوبايت.">
     <div className="logo-row">
-     <input dir="ltr" value={draft.wideLogoUrl} maxLength={400} onChange={event=>set("wideLogoUrl",event.target.value)} placeholder="https://..."/>
      {draft.wideLogoUrl&&<img className="logo-thumb wide" src={draft.wideLogoUrl} alt=""/>}
-    </div>
-    <div className="chips-row">
+     <label className="logo-upload">
+      <input type="file" accept="image/png,image/jpeg,image/webp" onChange={event=>uploadLogo(event,"wideLogoUrl",false)}/>
+      {logoBusy?"بيترفع…":draft.wideLogoUrl?"تغيير اللوجو العريض":"ارفع اللوجو العريض"}
+     </label>
+     {draft.wideLogoUrl&&<button type="button" className="chip-btn" onClick={()=>set("wideLogoUrl","")}>من غير لوجو</button>}
      {draft.id==="gioushy"&&<button type="button" className="chip-btn" onClick={()=>set("wideLogoUrl",BRAND_WIDE)}>لوجو جيوشي العريض</button>}
-     <button type="button" className="chip-btn" onClick={()=>set("wideLogoUrl","")}>من غير لوجو</button>
     </div>
+    {logoError&&<small className="logo-error">{logoError}</small>}
    </Field>
   </div>}
 
@@ -539,4 +566,4 @@ export default function CardSettings({program,programs,onSaved,onBack,onNotify})
   </div>
 
  </div>;
-                                                                                }
+}
