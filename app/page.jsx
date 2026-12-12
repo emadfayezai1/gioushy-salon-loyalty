@@ -496,7 +496,7 @@ function FirstShop({t,en,onCreated}){
   try{
    const r=await fetch("/api/loyalty",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"ownerCreateProgram",businessName:name.trim()})});
    const v=await r.json().catch(()=>null);
-   if(v&&v.ok){onCreated&&onCreated();return;}
+   if(v&&v.ok){try{location.href="/app?program="+encodeURIComponent(v.programId);}catch{onCreated&&onCreated();}return;}
    setErr(t("مقدرناش نعمل المحل. جرّب تاني.","We could not create the shop. Try again."));
   }catch{setErr(t("مشكلة في الاتصال. جرّب تاني.","Connection problem. Try again."));}
   setBusy(false);
