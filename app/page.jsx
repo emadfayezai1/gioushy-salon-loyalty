@@ -50,7 +50,20 @@ function SiteHead({t,en,setEn,platform}){
 
 function Landing({t,en,setEn,platform}){
  const [stamps,setStamps]=useState(3);
- const plans=(typeof window!=="undefined"&&window.__plans)||[];
+ // Prices come from the platform's own settings, never from the page: empty
+ // settings mean no price cards at all.
+ const [pricing,setPricing]=useState(null);
+ useEffect(()=>{
+  fetch("/api/loyalty",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"pricing"})})
+   .then(r=>r.json()).then(v=>setPricing(v&&v.settings?v.settings:null)).catch(()=>{});
+ },[]);
+ const money=n=>Number(n||0).toLocaleString("en-US");
+ const cur=pricing?.currency==="USD"?"$":"ج.م";
+ const plans=[];
+ if(pricing){
+  if(Number(pricing.monthly_price)>0)plans.push({id:"solo",name:t("الباقة الأساسية","Basic"),price:money(pricing.monthly_price)+" "+cur,note:t("اشتراك شهري","Monthly"),features:[t("فرع واحد","One branch"),t(pricing.notifications_included+" إشعار في الشهر",pricing.notifications_included+" notifications a month"),Number(pricing.yearly_price)>0?t("سنوي: "+money(pricing.yearly_price)+" "+cur,"Yearly: "+money(pricing.yearly_price)+" "+cur):""].filter(Boolean)});
+  if(Number(pricing.multi_monthly_price)>0)plans.push({id:"multi",name:t("باقة النمو","Growth"),price:money(pricing.multi_monthly_price)+" "+cur,note:t("اشتراك شهري","Monthly"),popular:true,features:[t("فروع متعددة","More than one branch"),t(pricing.notifications_multi+" إشعار في الشهر",pricing.notifications_multi+" notifications a month"),Number(pricing.multi_yearly_price)>0?t("سنوي: "+money(pricing.multi_yearly_price)+" "+cur,"Yearly: "+money(pricing.multi_yearly_price)+" "+cur):""].filter(Boolean)});
+ }
  return <main className="lp">
   <SiteHead t={t} en={en} setEn={setEn} platform={platform}/>
   <section className="lp-hero">
@@ -127,6 +140,13 @@ function Landing({t,en,setEn,platform}){
      <ul>{(plan.features||[]).map(line=><li key={line}>{line}</li>)}</ul>
      <a className="lp-cta" href={"/signup?plan="+encodeURIComponent(plan.id)}>{t("اشترك الآن","Subscribe")}</a>
     </article>)}
+   </div>
+   <p className="lp-plan-note">{t("جرّب كل المزايا مجاناً لمدة "+Number(pricing?.trial_days||7)+" يوم، من غير كارت بنكي.","Try every feature free for "+Number(pricing?.trial_days||7)+" days, no card needed.")}</p>
+   <div className="lp-pay">
+    <h3>{t("طريقة الدفع","How to pay")}</h3>
+    <p>{t("InstaPay على رقم","InstaPay to")} <b dir="ltr">01016649036</b></p>
+    <p>{t("بعد التحويل، ابعت صورة التحويل على واتساب وبنفعّل اشتراكك.","After the transfer, send the receipt on WhatsApp and your subscription is activated.")}</p>
+    <a className="lp-cta" href={"https://wa.me/201016649036"} target="_blank" rel="noreferrer">{t("أكد التحويل على واتساب","Confirm the transfer on WhatsApp")}</a>
    </div>
   </section>}
 
