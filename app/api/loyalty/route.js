@@ -321,10 +321,10 @@ export async function POST(req){
    return fail(result.error,result.error==="auth"?403:400);
   }
   ownerAttempts.delete(email);
-  // An account whose business was removed has nowhere to land: say it plainly
+  // An account whose business was removed lands on the create-first-shop screen.
   // instead of sending the person to a card they cannot pass.
   const place=await database(env).prepare("SELECT id FROM programs WHERE id=?").bind(String(result.staff.programId||"")).first();
-  if(!place)return fail("noPlace",409);
+  if(!place)return json({ok:true,staffName:result.staff.name,staffRole:"owner",programId:result.staff.programId},200,session(PIN_COOKIE,result.token,28800));
   return json({ok:true,staffName:result.staff.name,staffRole:"owner",programId:result.staff.programId},200,session(PIN_COOKIE,result.token,28800));
  }
  if(b.action==="ownerAccount"){
