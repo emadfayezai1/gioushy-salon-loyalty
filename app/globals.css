@@ -1054,3 +1054,11 @@ main:has(.editor) .customer-row{border-radius:16px;box-shadow:var(--shadow-1)}
 .place-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .place-state{font-size:11.5px;color:#8b8378}
 .place-state.on{color:#1f7a4d}
+/* ---- customers: sort, row actions, pager ---- */
+.customer-sort{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0 4px;font-size:12.5px;color:#7c7267}
+.customer-sort select{border:1px solid var(--line);border-radius:9px;padding:8px 10px;font:inherit;font-size:12.5px;background:#fff;color:var(--ink)}
+.customer-note{color:#1f7a4d;font-size:12px}
+.customer-actions{display:flex;gap:6px;margin-top:8px;grid-column:1/-1}
+.customer-action{background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 12px;font:700 12px inherit;color:var(--ink);text-decoration:none;cursor:pointer;font-family:inherit}
+.customer-action:disabled{opacity:.5}
+.customer-pager{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 4px;font-size:12.5px;color:#7c7267}
