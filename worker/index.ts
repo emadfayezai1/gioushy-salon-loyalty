@@ -3,7 +3,7 @@ import { runWithConnectorBinding } from "../lib/connector-context";
 import type { ConnectorBinding } from "../lib/connector-contract.mjs";
 
 const worker = {
-  fetch(request: Request, env: Cloudflare.Env, ctx: ExecutionContext<{ CONNECTORS?: ConnectorBinding }>) {
+  async fetch(request: Request, env: Cloudflare.Env, ctx: ExecutionContext<{ CONNECTORS?: ConnectorBinding }>) {
     let binding = ctx.props?.CONNECTORS;
     // Local preview emulates the same request-scoped capability. This branch and
     // the auxiliary service binding are absent from production builds.
@@ -31,7 +31,17 @@ const worker = {
       incoming.pathname = "/";
       request = new Request(incoming.toString(), request);
     }
-    return runWithConnectorBinding(binding, () => handler.fetch(request, env, ctx));
+    // The app ships several times a day. A page with no cache header can be kept
+    // by a phone and keep showing an old build after a deploy, so HTML is never
+    // stored: every load asks the worker for the current one.
+    const response = await runWithConnectorBinding(binding, () => handler.fetch(request, env, ctx));
+    const type = response.headers.get("content-type") || "";
+    if (type.includes("text/html")) {
+      const stamped = new Response(response.body, response);
+      stamped.headers.set("Cache-Control", "no-store, must-revalidate");
+      return stamped;
+    }
+    return response;
   },
 };
 
