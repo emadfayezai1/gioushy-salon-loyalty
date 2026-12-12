@@ -578,7 +578,7 @@ export async function POST(req){
    if(id===DEFAULT_PROGRAM_ID)return json({error:"forbidden",message:"الصف الافتراضي مش محل، فمش بيتحذف."},403);
    // A place an owner signs in to goes with its staff rows and its members.
    const owned=await db2.prepare("SELECT id FROM staff WHERE program_id=? AND role='owner' LIMIT 1").bind(id).first().catch(()=>null);
-   await db2.prepare("DELETE FROM staff WHERE program_id=?").bind(id).run().catch(()=>{});
+   await db2.prepare("DELETE FROM staff WHERE program_id=? AND role<>'owner'").bind(id).run().catch(()=>{});
    await db2.prepare("DELETE FROM members WHERE program_id=?").bind(id).run().catch(()=>{});
    await db2.prepare("DELETE FROM visits WHERE program_id=?").bind(id).run().catch(()=>{});
    await db2.prepare("DELETE FROM notification_log WHERE program_id=?").bind(id).run().catch(()=>{});
@@ -593,7 +593,7 @@ export async function POST(req){
    const id=String(b.id||"").trim();
    if(!id||id!==String(b.confirm||"").trim())return fail("details");
    if(id===DEFAULT_PROGRAM_ID)return json({error:"forbidden",message:"الصف الافتراضي مش محل، فمش بيتحذف."},403);
-   await db2.prepare("DELETE FROM staff WHERE program_id=?").bind(id).run().catch(()=>{});
+   await db2.prepare("DELETE FROM staff WHERE program_id=? AND role<>'owner'").bind(id).run().catch(()=>{});
    await db2.prepare("DELETE FROM members WHERE program_id=?").bind(id).run().catch(()=>{});
    await db2.prepare("DELETE FROM visits WHERE program_id=?").bind(id).run().catch(()=>{});
    await db2.prepare("DELETE FROM notification_log WHERE program_id=?").bind(id).run().catch(()=>{});
