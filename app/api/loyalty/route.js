@@ -630,6 +630,20 @@ export async function POST(req){
    }else return fail("details");
    return json({ok:true});
   }
+ // Set a business owner's password from the console, for the case where the
+ // owner cannot get in. The console session is the authority here.
+ if(b.action==="consoleOwnerPasswordSet"){
+  const email=cleanEmail(b.email), password=cleanPassword(b.password);
+  if(!email||!password)return fail("details");
+  if(String(password).length<8)return fail("weakPassword");
+  const row=await db2.prepare("SELECT id FROM staff WHERE email=? AND role='owner'").bind(email).first();
+  if(!row)return fail("noAccount",404);
+  const salt=crypto.randomUUID().replaceAll("-","").slice(0,16);
+  const hash=await passwordHash(String(password),salt);
+  await db2.prepare("UPDATE staff SET password_hash=?,password_salt=?,active=1 WHERE id=?").bind(hash,salt,row.id).run();
+  await logPlatform(env,{kind:"staff",target:email,note:"owner password set from the console"});
+  return json({ok:true});
+ }
  if(b.action==="consolePlans"){
    const settings=await db2.prepare("SELECT monthly_price,yearly_price,multi_monthly_price,multi_yearly_price,currency,notifications_included,notifications_multi,trial_days FROM platform_settings WHERE id=1").first().catch(()=>null);
    return json({plans:settings||{}});
