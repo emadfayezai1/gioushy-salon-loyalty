@@ -6,7 +6,7 @@ import {addServiceStamp, deleteService, listServices, memberServiceState, saveSe
 import {claimCoupon, deleteCoupon, listCoupons, lookupClaim, memberCoupons, redeemClaim, saveCoupon} from "../../../lib/coupons.mjs";
 import {findInviter, invitedCount, linkReferral, memberInviteCode, referralMap} from "../../../lib/referrals.mjs";
 import {deleteTier, listTiers, memberVisits, saveTier, tierFor, visitMap} from "../../../lib/tiers.mjs";
-import {PIN_COOKIE, cleanEmail, cleanPassword, cleanPin, deskPinState, passwordHash, listStaff, loginOwner, loginPin, ownerAccount, recordVisit, saveDeskPin, saveOwnerAccount, saveStaff, staffFromCookie, staffStats} from "../../../lib/staff.mjs";
+import {PIN_COOKIE, cleanEmail, cleanPassword, cleanPin, deskPinState, passwordHash, listStaff, loginOwner, loginPin, ownerAccount, recordVisit, saveDeskPin, saveOwnerAccount, saveStaff, staffFromCookie, staffSessionProgram, staffStats} from "../../../lib/staff.mjs";
 import {database} from "../../../lib/db.mjs";
 import {cycleWindow,listNotifications,logNotification,notificationUsage} from "../../../lib/notifications.mjs";
 import {CONSOLE_COOKIE,consoleConfigured,consoleToken,createConsoleOwner,isConsole,logPlatform,platformLog,verifyConsoleOwner} from "../../../lib/console.mjs";
@@ -229,7 +229,14 @@ export async function GET(req){
   const code=qr(0,"M");code.addData(holder.id);code.make();
   return new Response(code.createSvgTag(6,18),{headers:{"Content-Type":"image/svg+xml","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});
  }
- return json(await state(req,program));
+ const body=await state(req,program);
+ // A session for a different business: hand the page the right address instead
+ // of showing the sign-in card again.
+ if(!body.staff&&!body.owner){
+  const home=await staffSessionProgram(env,cookie(req,PIN_COOKIE));
+  if(home&&home!==program.id)body.redirectProgram=home;
+ }
+ return json(body);
 }
 export async function POST(req){
  if(req.headers.get("origin")!==new URL(req.url).origin || !req.headers.get("content-type")?.startsWith("application/json"))return json({},403);
