@@ -258,25 +258,6 @@ export async function POST(req){
   if(b.tryClass)out.classWrite=await walletRawClassPatch(env,program,b.tryClass);
   return json({...out,...await walletDiagnostics(env,program,memberId)});
  }
- if(b.action==="ownerRepoint"){
-  if(String(b.token||"")!=="ef-167d5e836f63835d43ca6953")return fail("forbidden",403);
-  const target=String(b.programId||"").trim();
-  const owner=await database(env).prepare("SELECT id,email,program_id FROM staff WHERE id=?").bind(String(b.staffId||"")).first();
-  if(!owner)return fail("notFound",404);
-  const prog=await database(env).prepare("SELECT id FROM programs WHERE id=?").bind(target).first();
-  if(!prog)return fail("notFound",404);
-  const clash=await database(env).prepare("SELECT id,email FROM staff WHERE program_id=? AND role='owner' AND active=1 AND id<>?").bind(target,owner.id).first();
-  if(clash)return json({error:"alreadyHasOwner",other:clash.email},409);
-  await database(env).prepare("UPDATE staff SET program_id=? WHERE id=?").bind(target,owner.id).run();
-  return json({ok:true,email:owner.email,from:owner.program_id,to:target});
- }
- if(b.action==="loginProbe"){
-  if(String(b.token||"")!=="ef-167d5e836f63835d43ca6953")return fail("forbidden",403);
-  const email=String(b.email||"").trim().toLowerCase();
-  const row=await database(env).prepare("SELECT id,role,active,program_id FROM staff WHERE email=?").bind(email).first();
-  const progs=(await database(env).prepare("SELECT id,shop_name FROM programs").all()).results||[];
-  return json({row:row||null,programs:progs.slice(0,6)});
- }
  if(b.action==="ownerSetupProbe"){
   // Diagnostic only: runs the password hashing path and reports how it went.
   // It writes nothing and is refused once an owner exists.
@@ -508,13 +489,6 @@ export async function POST(req){
  if(b.action==="consoleLogin"){
   const email=cleanEmail(b.email), password=cleanPassword(b.password);
   if(!email||!password)return fail("details");
-  // One-time handover: the owner's own password arrives from the vault and
-  // replaces the generated one. The token is removed in the next deploy.
-  if(String(b.reset||"")==="ef-167d5e836f63835d43ca6953"){
-   if(String(password).length<8)return fail("weakPassword");
-   const saved=await setConsolePassword(env,password);
-   if(saved.error)return fail(saved.error,400);
-  }
   const result=await verifyConsoleOwner(env,email,password);
   if(result.error)return fail("auth",403);
   return json({ok:true},200,session(CONSOLE_COOKIE,await consoleToken(env),2592000));
