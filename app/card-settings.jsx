@@ -91,6 +91,8 @@ export default function CardSettings({program,programs,onSaved,onBack,onNotify})
  const [tier,setTier]=useState({id:"",name:"",threshold:0,perk:""});
  const [tierStatus,setTierStatus]=useState("");
  const [logoBusy,setLogoBusy]=useState(false);
+ const [placeOpen,setPlaceOpen]=useState(false);
+ const [placeBusy,setPlaceBusy]=useState(false);
  const [logoError,setLogoError]=useState("");
  const dirty=useMemo(()=>JSON.stringify(draft)!==JSON.stringify(saved)||staged>0,[draft,saved,staged]);
  const tabIndex=Math.max(0,TABS.findIndex(item=>item.key===tab));
@@ -102,6 +104,19 @@ export default function CardSettings({program,programs,onSaved,onBack,onNotify})
  const sample=Math.min(passGoal,2);
  const set=(field,value)=>setDraft(current=>({...current,[field]:value}));
  const cooldownLine=(Number(draft.cooldownHours)||24)===24?"زيارة واحدة كل يوم":"زيارة واحدة كل "+draft.cooldownHours+" ساعة";
+
+ function useMyLocation(){
+  if(typeof navigator==="undefined"||!navigator.geolocation)return;
+  setPlaceBusy(true);
+  navigator.geolocation.getCurrentPosition(
+   position=>{
+    setDraft(current=>({...current,placeLat:Math.round(position.coords.latitude*1e6)/1e6,placeLng:Math.round(position.coords.longitude*1e6)/1e6}));
+    setPlaceBusy(false);
+   },
+   ()=>{setPlaceBusy(false)},
+   {enableHighAccuracy:false,timeout:8000,maximumAge:600000}
+  );
+ }
 
  async function uploadLogo(event,field="logoUrl",square=true){
   const file=event.target.files&&event.target.files[0];
@@ -300,7 +315,27 @@ export default function CardSettings({program,programs,onSaved,onBack,onNotify})
     <div className="tab-strip" role="tablist" aria-label="أقسام الكارت">
      {TABS.map((item,index)=><button key={item.key} type="button" role="tab" aria-selected={tab===item.key} className={"tab-pill"+(tab===item.key?" active":"")} onClick={()=>setTab(item.key)}><i>{index+1}</i><span>{item.label}</span></button>)}
     </div>
-  {tab==="card"&&<div className="tab-panel"><div className="tab-head"><h2>الهوية</h2><p>اسم المحل واللوجو اللي بيظهروا على الكارت.</p></div>
+  {tab==="card"&&<div className="tab-panel">
+   <div className="place-row">
+    <div>
+     <h3>حدد مكان المحل</h3>
+     <p>{draft.placeLabel?(draft.placeLabel+(draft.placeLat?" · الموقع متسجل":"")):"الكارت يظهر على شاشة قفل الزبون وهو قريب منك"}</p>
+    </div>
+    <button type="button" className="place-add" onClick={()=>setPlaceOpen(!placeOpen)}>{draft.placeLabel?"تغيير":"ضيف"}</button>
+   </div>
+   {placeOpen&&<div className="place-form">
+    <Field label="اسم المكان" hint="الاسم اللي بيتعرض للزبون في الإشعار.">
+     <input value={draft.placeLabel||""} maxLength={60} onChange={event=>set("placeLabel",event.target.value)} placeholder="مثال: جيوشي، المهندسين"/>
+    </Field>
+    <Field label="الرسالة على شاشة القفل" hint="تظهر تحت الكارت لما الزبون يقرّب من المحل.">
+     <textarea rows={2} maxLength={120} value={draft.placeMessage||""} onChange={event=>set("placeMessage",event.target.value)} placeholder="مثال: نورك وصل، ختمك مستنيك"/>
+    </Field>
+    <div className="place-actions">
+     <button type="button" className="chip-btn" onClick={useMyLocation}>{placeBusy?"بيتحدد…":"استخدم موقعي"}</button>
+     <span className={draft.placeLat?"place-state on":"place-state"}>{draft.placeLat?"الموقع متسجل":"مفيش إحداثيات، الاسم لوحده كفاية"}</span>
+    </div>
+   </div>}
+   <div className="tab-head"><h2>الهوية</h2><p>اسم المحل واللوجو اللي بيظهروا على الكارت.</p></div>
    <Field label="اسم المحل" hint="الاسم اللي العميل بيشوفه على الكارت وفي Google Wallet.">
     <input value={draft.shopName} maxLength={60} onChange={event=>set("shopName",event.target.value)}/>
    </Field>
