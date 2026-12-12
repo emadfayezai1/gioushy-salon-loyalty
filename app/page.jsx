@@ -156,7 +156,6 @@ function SignupPage({t,en,setEn,platform,onDone}){
  const [show,SHOW]=useState(false);
  const set=(k,v)=>F(current=>({...current,[k]:v}));
  // A PIN belongs to one shop, so a link without one cannot sign anyone in.
- const sendPin=()=>{const shopId=shop();if(!shopId){ERR(en?"This link has no shop in it. Open the scanner link from the dashboard.":"اللينك ده ناقصه المحل. افتح لينك الماسح من لوحة التحكم.");return}send({action:"staffPin",pin:form.pin.trim(),programId:shopId})};
  async function submit(event){
   event.preventDefault();ERR("");BUSY(true);
   try{
@@ -226,6 +225,7 @@ function LoginPage({t,en,setEn,platform}){
 function AppAuth({t,en,platform,staffOpen,setStaffOpen}){
  // Which business the desk is signing in to: /c/<slug>, or ?program=<id>.
  const shop=()=>{try{const hit=/^\/c\/([a-z0-9-]{1,40})/i.exec(location.pathname||"");if(hit)return hit[1].toLowerCase();return (new URLSearchParams(location.search).get("program")||"").toLowerCase()}catch{return ""}};
+ const sendPin=()=>{const shopId=shop();if(!shopId){ERR(en?"This link has no shop in it. Open the scanner link from the dashboard.":"اللينك ده ناقصه المحل. افتح لينك الماسح من لوحة التحكم.");return}send({action:"staffPin",pin:form.pin.trim(),programId:shopId})};
  const [form,F]=useState({email:"",password:"",key:"",pin:""});
  const [pinScreen,setPinScreen]=useState(false);
  const [busy,BUSY]=useState(false);
@@ -935,4 +935,4 @@ function CardWizard({shopName,programId,onDone,busy}){
    </section>}
   </div>
  </div>;
-                                                                          }
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          }
