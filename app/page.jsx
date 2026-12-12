@@ -336,7 +336,7 @@ function BottomNav({t,mode,go}){
  return <nav className="bn" aria-label={t("أقسام لوحة التحكم","Dashboard sections")}>
   {items.map(([key,label,icon])=>
    key==="scan"
-    ?<button key={key} type="button" className={"bn-scan"+(mode==="admin"?" on":"")} onClick={()=>go("admin")}><span>{icon}</span><small>{label}</small></button>
+    ?<button key={key} type="button" className={"bn-scan"+(mode==="scan"?" on":"")} onClick={()=>go("scan")}><span>{icon}</span><small>{label}</small></button>
     :<button key={key} type="button" className={"bn-item"+(mode===key?" on":"")} onClick={()=>go(key)}>{icon}<small>{label}</small></button>)}
  </nav>;
 }
