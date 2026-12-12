@@ -53,8 +53,8 @@ export default function DashHome({t,en,data,onGo}){
    {active
     ?<p>{t("كل المزايا مفتوحة لحد "+new Date(until).toLocaleDateString("ar-EG"),"Every feature is open until "+new Date(until).toLocaleDateString("en-GB"))}</p>
     :<><p>{t("جرّب كل المزايا مجاناً لمدة ٧ أيام، بدون حد للعملاء وبدون كارت بنكي.","Try every feature free for 7 days, with no customer limit and no bank card.")}</p>
-     <a className="dh-trial-btn" style={{background:"#e8720c"}} href="/#pricing">{t("ابدأ تجربتك المجانية (7 يوم)","Start your free trial (7 days)")}</a></>}
-   {active&&<a className="dh-trial-btn" style={{background:"#e8720c"}} href="/#pricing">{t("اشترك الآن","Subscribe now")}</a>}
+     <a className="dh-trial-btn" href="/#pricing">{t("ابدأ تجربتك المجانية (7 يوم)","Start your free trial (7 days)")}</a></>}
+   {active&&<a className="dh-trial-btn" href="/#pricing">{t("اشترك الآن","Subscribe now")}</a>}
   </section>
 
   <section className="dh-launch">
