@@ -336,7 +336,7 @@ function BottomNav({t,mode,go}){
  return <nav className="bn" aria-label={t("أقسام لوحة التحكم","Dashboard sections")}>
   {items.map(([key,label,icon])=>
    key==="scan"
-    ?<button key={key} type="button" className={"bn-scan"+(mode==="admin"?" on":"")} onClick={()=>go("admin")}><span>{icon}</span><small>{label}</small></button>
+    ?<button key={key} type="button" className={"bn-scan"+(mode==="scan"?" on":"")} onClick={()=>go("scan")}><span>{icon}</span><small>{label}</small></button>
     :<button key={key} type="button" className={"bn-item"+(mode===key?" on":"")} onClick={()=>go(key)}>{icon}<small>{label}</small></button>)}
  </nav>;
 }
@@ -513,6 +513,66 @@ function FirstShop({t,en,onCreated}){
  </div></main>;
 }
 
+
+// The scanner, on its own screen the way the reference has it: camera first,
+// the member number as the fallback, and the card that comes back with its
+// stamp action. An owner is already signed in, so no PIN is asked here; a
+// cashier reaches the same screen through the desk PIN.
+function ScanScreen({t,en,data,onBack}){
+ const [code,setCode]=useState("");
+ const [rec,setRec]=useState(null);
+ const [note,setNote]=useState("");
+ const [busy,setBusy]=useState(false);
+ const [cam,setCam]=useState(false);
+ const send=async body=>{
+  const slug=(()=>{try{return (new URLSearchParams(location.search).get("program")||"").toLowerCase()}catch{return ""}})();
+  const r=await fetch("/api/loyalty",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...body,programId:slug})});
+  return r.json().catch(()=>({}));
+ };
+ const find=async value=>{
+  const wanted=String(value||code||"").trim();
+  if(!wanted||busy)return;
+  setBusy(true);setNote("");
+  const v=await send({action:"lookup",id:wanted});
+  if(v&&v.record)setRec(v.record);
+  else {setRec(null);setNote(t("مفيش كارت بالرقم ده.","No card with that number."));}
+  setBusy(false);
+ };
+ const stamp=async()=>{
+  if(!rec||busy)return;
+  setBusy(true);
+  const v=await send({action:"staffVisit",id:rec.id});
+  if(v&&v.record)setRec(v.record);
+  setNote(v&&v.notice?v.notice:t("اتسجل الختم.","The stamp is recorded."));
+  setBusy(false);
+ };
+ const goal=Number((data.program&&data.program.goal)||data.goal||5);
+ return <div className="scan-page">
+  <header className="scan-head">
+   <button type="button" className="scan-back" onClick={onBack}>{t("قفل الماسح","Lock the scanner")}</button>
+   <b>{t("الماسح","Scanner")}</b>
+   <span className="scan-shop">{data.shopName||data.programName||""}</span>
+  </header>
+  <p className="scan-note">{t("أنت مسجل الدخول كصاحب الحساب، فمش محتاج PIN هنا. الموظفين بيدخلوا بالرقم السري بتاعهم.","You are signed in as the owner, so no PIN is needed here. Staff sign in with their PIN.")}</p>
+  {cam?<div className="scan-cam"><CardScanner label={t("كاميرا مسح الكارت","Card scanner camera")} onRead={v=>{setCam(false);find(v);}} onError={()=>{setCam(false);setNote(t("مفيش كاميرا متاحة على الجهاز ده. اكتب رقم العضوية تحت.","No camera is available on this device. Type the member number below."));}}/><button type="button" className="link" onClick={()=>setCam(false)}>{t("اقفل الكاميرا","Close the camera")}</button></div>:null}
+  <button type="button" className="primary scan-open" disabled={busy||cam} onClick={()=>setCam(true)}>{t("افتح الكاميرا وامسح الكارت","Open the camera and scan the card")}</button>
+  <form onSubmit={e=>{e.preventDefault();find();}}>
+   <label>{t("كود العضوية","Member number")}
+    <input value={code} onChange={e=>setCode(e.target.value)} dir="ltr" inputMode="text" autoComplete="off"/>
+   </label>
+   <button type="submit" className="primary" disabled={busy||!code.trim()}>{busy?t("لحظة…","One moment…"):t("عرض الكارت","Find card")}</button>
+  </form>
+  {note?<p className="scan-note">{note}</p>:null}
+  {rec?<article className="scan-card">
+   <strong>{rec.name}</strong>
+   <span dir="ltr">{rec.id}</span>
+   <div className="scan-dots">{Array.from({length:goal},(_,i)=><i key={i} className={i<rec.stamps?"on":""}/>)}</div>
+   <b dir="ltr">{rec.stamps} / {goal}</b>
+   <button type="button" className="primary" disabled={busy||rec.stamps>=goal} onClick={stamp}>{rec.stamps>=goal?t("المكافأة مفتوحة","Reward unlocked"):t("اختم","Add the stamp")}</button>
+  </article>:null}
+ </div>;
+}
+
 const appScreen=node=><div className="app-screen">{node}{bottomNav}</div>;
  const shellNav=data.staff?<nav className="shell-nav">
   
@@ -608,6 +668,7 @@ const appScreen=node=><div className="app-screen">{node}{bottomNav}</div>;
   programId={data.programId}
   onDone={async v=>{await post({action:"editorSave",programId:data.programId,patch:v});await refresh();}} />;
  if(onApp&&data.staff&&data.noProgram)return <FirstShop t={t} en={en} onCreated={()=>refresh().catch(()=>{})} />;
+ if(onApp&&data.staff&&mode==="scan")return <ScanScreen t={t} en={en} data={data} onBack={()=>M("home")} />;
  if(onApp&&data.staff&&mode==="home")return appScreen(<DashHome t={t} en={en} data={data} onGo={key=>M(key)}/>);
  if(onApp&&data.staff&&mode==="card")return appScreen(<CardSettings program={data.program} programs={data.programs} onSaved={refresh} onBack={()=>M("home")} onNotify={()=>M("admin")}/>);
  if(onApp&&data.staff&&mode==="more")return appScreen(<MoreScreen t={t} data={data} go={M} onLogout={()=>run(async()=>{await post({action:"logout"});await refresh()})}/>);
