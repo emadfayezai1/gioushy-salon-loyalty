@@ -21,6 +21,10 @@ function when(ms,lang){
 export default function Customers({program,onBack}){
  const [segment,setSegment]=useState("all");
  const [search,setSearch]=useState("");
+ const [sort,setSort]=useState("new");
+ const [page,setPage]=useState(0);
+ const [busyRow,setBusyRow]=useState("");
+ const [rowNote,setRowNote]=useState("");
  const [data,setData]=useState({customers:[],counts:{},goal:program?.goal||5});
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState("");
@@ -41,6 +45,29 @@ export default function Customers({program,onBack}){
  },[segment,search,program?.id]);
 
  const counts=data.counts||{};
+ const rows=[...data.customers].sort((a,b)=>{
+  if(sort==="visits")return (b.stamps||0)-(a.stamps||0);
+  if(sort==="close")return ((b.stamps||0)/(data.goal||5))-((a.stamps||0)/(data.goal||5));
+  return (b.joined||b.last||0)-(a.joined||a.last||0);
+ });
+ const perPage=20;
+ const pages=Math.max(1,Math.ceil(rows.length/perPage));
+ const current=Math.min(page,pages-1);
+ const shownRows=rows.slice(current*perPage,current*perPage+perPage);
+ async function stamp(customer){
+  setBusyRow(customer.id);setRowNote("");
+  try{
+   const response=await fetch("/api/loyalty",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"staffVisit",programId:program?.id,id:customer.id})});
+   const body=await response.json();
+   if(!response.ok)throw Error(body.error||"network");
+   setRowNote(body.notice==="cooldown"?"زيارته اتسجلت قبل كده، جرّب بعدين.":body.notice==="credited"?"اتسجل ختم لـ "+customer.name:"مفيش ختم جديد.");
+   setData(current=>{
+    const next=(current.customers||[]).map(item=>item.id===customer.id?{...item,stamps:body.record?body.record.stamps:item.stamps,last:body.record?body.record.last:item.last}:item);
+    return {...current,customers:next};
+   });
+  }catch{setRowNote("مقدرناش نسجل الختم.")}
+  finally{setBusyRow("")}
+ }
  return <div className="editor">
   <div className="editor-head">
    <div>
@@ -67,10 +94,20 @@ export default function Customers({program,onBack}){
    {busy&&<span className="loading">جاري التحميل…</span>}
   </div>
   {error&&<aside role="status">{error}</aside>}
+  <div className="customer-sort">
+   <label>الترتيب:
+    <select value={sort} onChange={event=>{setSort(event.target.value);setPage(0)}}>
+     <option value="new">الأحدث انضماماً</option>
+     <option value="visits">الأكثر زيارة</option>
+     <option value="close">الأقرب للمكافأة</option>
+    </select>
+   </label>
+   {rowNote&&<span className="customer-note">{rowNote}</span>}
+  </div>
 
   <div className="customer-list">
    {data.customers.length===0&&!busy&&<p className="empty">مفيش عملاء في الشريحة دي لسه.</p>}
-   {data.customers.map(customer=>
+   {shownRows.map(customer=>
     <div className="customer-row" key={customer.id}>
      <div className="customer-id">
       <b>{customer.name}</b>
@@ -93,8 +130,17 @@ export default function Customers({program,onBack}){
       <b>{customer.tierName||"—"}</b>
      </div>
      <code className="customer-code">{customer.id}</code>
+     <div className="customer-actions">
+      <button type="button" className="customer-action" disabled={busyRow===customer.id} onClick={()=>stamp(customer)}>ختم</button>
+      <a className="customer-action" href={"https://wa.me/"+String(customer.phone||"").replace(/^0/,"20")} target="_blank" rel="noreferrer">واتساب</a>
+     </div>
     </div>)}
   </div>
+  {rows.length>perPage&&<div className="customer-pager">
+   <button type="button" className="chip-btn" disabled={current===0} onClick={()=>setPage(current-1)}>السابق</button>
+   <span>عرض {current*perPage+1}–{Math.min(rows.length,(current+1)*perPage)} من {rows.length}</span>
+   <button type="button" className="chip-btn" disabled={current>=pages-1} onClick={()=>setPage(current+1)}>التالي</button>
+  </div>}
   {data.customers.length>=200&&<p className="editor-note">عرضنا أول ٢٠٠ عميل. استخدم البحث أو نزّل CSV للكل.</p>}
  </div>;
 }
