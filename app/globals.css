@@ -980,7 +980,7 @@ main:has(.editor) .customer-row{border-radius:16px;box-shadow:var(--shadow-1)}
 .dh-trial{background:#fff;border:1px solid #f5d9c6;border-radius:16px;padding:16px}
 .dh-trial h2{font-size:15.5px;margin:0 0 6px}
 .dh-trial p{margin:0 0 12px;font-size:13px;color:#6b655c;line-height:1.8}
-.dh-trial-btn{display:block;text-align:center;background:#e8720c;color:#fff;text-decoration:none;font-weight:800;border-radius:12px;padding:13px;font-size:14px}
+.dh-trial-btn{display:block;text-align:center;background:#6b2fd6;color:#fff;text-decoration:none;font-weight:800;border-radius:12px;padding:13px;font-size:14px}
 .dh-launch{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px}
 .dh-launch-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .dh-launch-head h2{font-size:15.5px;margin:0 0 4px}
