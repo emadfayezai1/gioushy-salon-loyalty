@@ -358,6 +358,11 @@ function MoreScreen({t,data,go,onLogout}){
 // analytics row. Numbers come from the account, never invented.
 function DashHome({t,en,data,onGo}){
  const [customers,setCustomers]=useState(null);
+ const [sum,setSum]=useState(null);
+ useEffect(()=>{
+  fetch("/api/loyalty",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"homeSummary",programId:data.programId})})
+   .then(r=>r.json()).then(v=>{if(v&&!v.error)setSum(v)}).catch(()=>{});
+ },[data.programId]);
  useEffect(()=>{
   let live=true;
   (async()=>{
@@ -490,6 +495,46 @@ function AppHome({t,en,data,onGo,save,busy}){
     </article>)}
   </section>
 
+  <section className="hm-greet">
+   <small>{t("أهلا بيك","Welcome")}</small>
+   <h1>{shop}</h1>
+  </section>
+
+  <section className="hm-actions">
+   <button type="button" className="hm-action" onClick={()=>onGo("admin")}><span>⌘</span><strong>{t("دخول الكاشير","Cashier sign in")}</strong></button>
+   <button type="button" className="hm-action" onClick={()=>onGo("launch")}><span>▣</span><strong>{t("QR التسجيل","Sign-up QR")}</strong></button>
+  </section>
+
+  <section className="hm-block">
+   <div className="hm-block-head"><h2>{t("كارت الولاء","Loyalty card")}</h2><button type="button" className="hm-mini" disabled title={t("قريبًا","Soon")}>{t("+ برنامج جديد","+ New programme")}</button></div>
+   <article className="hm-card">
+    <div className="hm-card-top">
+     <button type="button" className="hm-eye" onClick={()=>onGo("settings")} aria-label={t("معاينة","Preview")}>◉</button>
+     <span className="hm-card-mark">✓</span>
+     <div><strong>{data.plan==="multi"?t("باقة النمو","Growth"):t("الباقة الأساسية","Basic")}</strong><small>{Number(data.goal||0)+" "+t("ختمات","stamps")}</small></div>
+    </div>
+    <div className="hm-card-actions">
+     <button type="button" onClick={()=>onGo("launch")}>{t("QR و رابط","QR and link")}</button>
+     <button type="button" onClick={()=>onGo("settings")}>{t("تعديل الكارت","Edit the card")}</button>
+    </div>
+   </article>
+  </section>
+
+  <section className="hm-block">
+   <div className="hm-block-head"><h2>{t("الأداء","Performance")}</h2><button type="button" className="hm-mini" onClick={()=>onGo("analytics")}>{t("التحليلات ‹","Analytics ‹")}</button></div>
+   <div className="hm-figs">
+    {[[t("إجمالي العملاء","Total customers"),sum?sum.customers:customers??0,"hm-i1"],[t("الكروت النشطة","Active cards"),sum?sum.activeCards:0,"hm-i2"],[t("الأختام اليوم","Stamps today"),sum?sum.stampsToday:0,"hm-i3"],[t("المكافآت المستبدلة","Rewards redeemed"),sum?sum.rewardsRedeemed:0,"hm-i4"]].map(([label,value,cls])=>
+     <div className="hm-fig" key={label}><span className={cls}>▮</span><small>{label}</small><b>{value}</b></div>)}
+   </div>
+  </section>
+
+  <section className="hm-block">
+   <div className="hm-block-head"><h2>{t("أحدث العمليات","Latest operations")}</h2><button type="button" className="hm-mini" onClick={()=>onGo("activity")}>{t("عرض الكل ‹","View all ‹")}</button></div>
+   {(sum&&sum.recent?sum.recent:[]).map((row,index)=>
+    <div className="hm-op" key={index}><span>{row.kind==="reward"?"★":"✓"}</span><b>{row.name||t("زبون","Customer")}</b><small>{row.kind==="reward"?t("استبدال مكافأة","Reward redeemed"):t("ختم جديد","New stamp")}</small></div>)}
+   {sum&&sum.recent&&sum.recent.length?null:<p className="hm-empty">{t("لسه مفيش عمليات. أول ختم هيظهر هنا.","No operations yet. The first stamp shows up here.")}</p>}
+  </section>
+
   <section className="app-qr">
    <div>
     <h2>{t("كود محلك","Your shop code")}</h2>
@@ -550,7 +595,12 @@ useEffect(()=>{setMounted(true)},[]);
   if(d.redirectProgram&&d.redirectProgram!==slug&&isApp()){location.replace("/app?program="+encodeURIComponent(d.redirectProgram));return d}
   D(d);L(true);
   // A cashier works from the scanner, so that is where a desk session opens.
-  if(!deskHome.current&&d.staff&&d.staffRole!=="owner"){deskHome.current=true;M("admin")}
+  if(!deskHome.current&&d.staff){
+   deskHome.current=true;
+   // The desk works from the scanner; an owner lands on the home, the way the
+   // reference does, with the editor behind تعديل الكارت.
+   M(d.staffRole==="owner"?"home":"admin");
+  }
   // A scanned table QR lands on the platform page, so remember which business
   // that key belongs to and use it for everything the visitor does next.
   if(!slug&&visit)setScanProgram(d.programId||"");
@@ -973,4 +1023,4 @@ function CardWizard({shopName,programId,onDone,busy}){
    </section>}
   </div>
  </div>;
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         }
+   }
