@@ -1036,3 +1036,5 @@ function CardWizard({shopName,programId,onDone,busy}){
   </div>
  </div>;
 }
+
+// build marker: home blocks
