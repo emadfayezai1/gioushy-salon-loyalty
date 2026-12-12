@@ -8,6 +8,7 @@ import {findInviter, invitedCount, linkReferral, memberInviteCode, referralMap} 
 import {deleteTier, listTiers, memberVisits, saveTier, tierFor, visitMap} from "../../../lib/tiers.mjs";
 import {PIN_COOKIE, cleanEmail, cleanPassword, cleanPin, passwordHash, listStaff, loginOwner, loginPin, ownerAccount, recordVisit, saveOwnerAccount, saveStaff, staffFromCookie, staffStats} from "../../../lib/staff.mjs";
 import {database} from "../../../lib/db.mjs";
+import {imageResponse,parseImage,readImage,saveImage} from "../../../lib/images.mjs";
 import {env} from "cloudflare:workers";
 import qr from "qrcode-generator";
 const json=(body,status=200,extra={})=>Response.json(body,{status,headers:{"Cache-Control":"no-store",...extra}});
@@ -50,7 +51,8 @@ function cleanProgramPatch(input){
  for(const field of ["logoUrl","wideLogoUrl"]){
   if(!(field in input))continue;
   const value=String(input[field]??"").trim();
-  if(value.length>400||(value&&!/^https:\/\/[^\s]+$/i.test(value)))return {error:"details"};
+  const ok=!value||/^https:\/\/[^\s]+$/i.test(value)||/^\/api\/loyalty\?logo=/i.test(value);
+  if(value.length>400||!ok)return {error:"details"};
   patch[field]=value;
  }
  for(const field of ["color","textColor"]){
@@ -163,6 +165,7 @@ export async function GET(req){
   ? await resolveProgramByTableKey(env,scanKey)
   : await resolveProgram(env,url.searchParams.get("program"));
  if(!program)return json({error:"notFound"},404);
+ if(url.searchParams.has("logo"))return imageResponse(await readImage(env,program.id));
  const report=url.searchParams.get("export");
  if(report!==null){
   if(!(await manager(req,program)))return json({},403);
@@ -510,6 +513,13 @@ export async function POST(req){
   if(!(await manager(req,program)))return fail("forbidden",403);
   await db.prepare("UPDATE programs SET active=0 WHERE id=?").bind(program.id).run();
   return json({ok:true,closed:true},200,session(PIN_COOKIE,"",0));
+ }
+ if(b.action==="uploadLogo"){
+  if(!(await manager(req,program)))return fail("forbidden",403);
+  const image=parseImage(b.dataUrl);
+  if(image.error)return fail(image.error,image.error==="tooLarge"?413:400);
+  const logoUrl=await saveImage(env,program.id,image.mime,image.data);
+  return json({logoUrl});
  }
  if(b.action==="editorSave"){
   // One commit for the whole editor: the program fields plus the service rows
