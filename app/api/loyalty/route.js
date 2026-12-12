@@ -284,6 +284,11 @@ export async function POST(req){
   return json({ok:true,staffName:login.staff.name,staffRole:"owner",programId:program.id},200,session(PIN_COOKIE,login.token,28800));
   }catch(e){return json({error:"setupError",detail:String(e&&e.message||e).slice(0,200)},500);}
  }
+ // The public price list, straight from the platform's own settings.
+ if(b.action==="pricing"){
+  const row=await database(env).prepare("SELECT monthly_price,yearly_price,multi_monthly_price,multi_yearly_price,currency,notifications_included,notifications_multi,trial_days FROM platform_settings WHERE id=1").first().catch(()=>null);
+  return json({settings:row||null});
+ }
  if(b.action==="staff"){
   if(!env.STAFF_KEY||b.key!==env.STAFF_KEY)return fail("auth",403);
   return json({ok:true},200,session("salon_staff",env.STAFF_KEY,28800));
@@ -617,7 +622,7 @@ export async function POST(req){
    }else return fail("details");
    return json({ok:true});
   }
-  if(b.action==="consolePlans"){
+ if(b.action==="consolePlans"){
    const settings=await db2.prepare("SELECT monthly_price,yearly_price,multi_monthly_price,multi_yearly_price,currency,notifications_included,notifications_multi,trial_days FROM platform_settings WHERE id=1").first().catch(()=>null);
    return json({plans:settings||{}});
   }
