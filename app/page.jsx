@@ -210,6 +210,15 @@ export default function Home(){
  const [mounted,setMounted]=useState(false),[editOpen,setEditOpen]=useState(false),[editName,setEditName]=useState(""),[editPhone,setEditPhone]=useState(""),[cc,setCc]=useState("+20"),[setupTok,setSetupTok]=useState(""),[setupOn,setSetupOn]=useState(false),[setupDetail,setSetupDetail]=useState(""),[pw,setPw]=useState(""),[en,E]=useState(false),[data,D]=useState(empty),[mode,M]=useState("card"),[notice,N]=useState(""),[busy,B]=useState(false),[recovery,R]=useState(""),[record,Q]=useState(null),[loaded,L]=useState(false);
  const [offerPreview,setOfferPreview]=useState(""),[offerResult,setOfferResult]=useState(null);
  const [scanner,S]=useState(""),[code,C]=useState(""),[walletWarning,W]=useState(false),[svcState,SV]=useState([]),[claim,setClaim]=useState(null),[origin,setOrigin]=useState(""),[gone,GONE]=useState(false),[scanProgram,setScanProgram]=useState(""),[staffOpen,setStaffOpen]=useState(false);
+useEffect(()=>{setMounted(true)},[]);
+ useEffect(()=>{
+  try{
+   const slug=(/^\/c\/([a-z0-9-]{1,40})/i.exec(location.pathname||"")||[])[1]||"";
+   const app=/^\/app(\/|$)/i.test(location.pathname||"");
+   const shop=data.programName||data.shopName||"";
+   document.title=slug?(shop||"EF Stamp")+" | كارت الولاء":app?("لوحة التحكم | "+(data.platform?.name||"EF Stamp")):(data.platform?.name||"EF Stamp")+" | كروت ولاء للمحلات";
+  }catch(e){}
+ },[data.programName,data.shopName,data.platform]);
  const t=(a,b)=>en?b:a,m=data.member,goal=data.goal,count=m?.stamps||0;
  const services=data.services||[];
  const cardMode=data.mode||"stamps";
@@ -313,16 +322,7 @@ export default function Home(){
    <button key={key} type="button" className={"shell-tab"+(mode===key?" active":"")} disabled={key!=="admin"&&key!=="settings"&&data.staffRole!=="owner"} onClick={()=>M(key)}>{label}</button>)}
  </nav>:null;
  if(onApp&&!data.staff)return <AppAuth t={t} en={en} platform={data.platform?.name||"EF Stamp"} staffOpen={staffOpen} setStaffOpen={setStaffOpen}/>;
- useEffect(()=>{setMounted(true)},[]);
- useEffect(()=>{
-  try{
-   const slug=(/^\/c\/([a-z0-9-]{1,40})/i.exec(location.pathname||"")||[])[1]||"";
-   const app=/^\/app(\/|$)/i.test(location.pathname||"");
-   const shop=data.programName||data.shopName||"";
-   document.title=slug?(shop||"EF Stamp")+" | كارت الولاء":app?("لوحة التحكم | "+(data.platform?.name||"EF Stamp")):(data.platform?.name||"EF Stamp")+" | كروت ولاء للمحلات";
-  }catch(e){}
- },[data.programName,data.shopName,data.platform]);
- // The server and the first client paint agree on this neutral screen, then the
+  // The server and the first client paint agree on this neutral screen, then the
  // real page renders. Without it the server emitted the legacy landing markup
  // and hydration replaced it, which is what looked like "the old site".
  if(!mounted||!loaded)return <main className="boot"><span className="boot-mark">EF</span><p>{t("لحظة…","One moment…")}</p></main>;
