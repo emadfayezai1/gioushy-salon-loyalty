@@ -669,7 +669,7 @@ const appScreen=node=><div className="app-screen">{node}{bottomNav}</div>;
   programId={data.programId}
   onDone={async v=>{await post({action:"editorSave",programId:data.programId,patch:v});await refresh();}} />;
  if(onApp&&data.staff&&data.noProgram)return <FirstShop t={t} en={en} onCreated={()=>refresh().catch(()=>{})} />;
- if(onApp&&data.staff&&mode==="scan")return <ScanScreen t={t} en={en} data={data} onBack={()=>M("home")} />;
+ if(onApp&&data.staff&&mode==="scan")return appScreen(<ScanScreen t={t} en={en} data={data} onBack={()=>M("home")} />);
  if(onApp&&data.staff&&mode==="home")return appScreen(<DashHome t={t} en={en} data={data} onGo={key=>M(key)}/>);
  if(onApp&&data.staff&&mode==="card")return appScreen(<CardSettings program={data.program} programs={data.programs} onSaved={refresh} onBack={()=>M("home")} onNotify={()=>M("admin")}/>);
  if(onApp&&data.staff&&mode==="more")return appScreen(<MoreScreen t={t} data={data} go={M} onLogout={()=>run(async()=>{await post({action:"logout"});await refresh()})}/>);
