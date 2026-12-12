@@ -513,6 +513,17 @@ export async function POST(req){
     recent:(await platformLog(env,8))
    });
   }
+  if(b.action==="consolePlaceDelete"){
+   const id=String(b.id||"").trim();
+   if(!id)return fail("details");
+   if(id===DEFAULT_PROGRAM_ID)return fail("forbidden",403);
+   await db2.prepare("DELETE FROM members WHERE program_id=?").bind(id).run().catch(()=>{});
+   await db2.prepare("DELETE FROM visits WHERE program_id=?").bind(id).run().catch(()=>{});
+   await db2.prepare("DELETE FROM notification_log WHERE program_id=?").bind(id).run().catch(()=>{});
+   await db2.prepare("DELETE FROM programs WHERE id=?").bind(id).run().catch(()=>{});
+   await logPlatform(env,{kind:"place",target:id,note:"deleted"});
+   return json({ok:true});
+  }
   if(b.action==="consolePlacesPrune"){
    const rows=(await db2.prepare("SELECT id,shop_name FROM programs WHERE id<>'"+DEFAULT_PROGRAM_ID+"' AND id NOT IN (SELECT DISTINCT program_id FROM members)").all()).results||[];
    let removed=0;
@@ -926,4 +937,4 @@ export async function POST(req){
   return json({notice:"redeemed",record,walletSynced});
  }
  return fail("details");
-}
+   }
