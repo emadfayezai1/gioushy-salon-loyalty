@@ -543,7 +543,8 @@ function ScanScreen({t,en,data,onBack}){
   setBusy(true);
   const v=await send({action:"staffVisit",id:rec.id});
   if(v&&v.record)setRec(v.record);
-  setNote(v&&v.notice?v.notice:t("اتسجل الختم.","The stamp is recorded."));
+  const map={credited:t("اتسجل الختم.","The stamp is recorded."),cooldown:t("لسه فاضل وقت قبل الختم الجاي.","Too soon for the next stamp."),missing:t("مفيش كارت بالرقم ده.","No card with that number.")};
+  setNote(v&&v.notice?(map[v.notice]||t("اتسجل الختم.","The stamp is recorded.")):t("اتسجل الختم.","The stamp is recorded."));
   setBusy(false);
  };
  const goal=Number((data.program&&data.program.goal)||data.goal||5);
