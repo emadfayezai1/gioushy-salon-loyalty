@@ -1275,3 +1275,8 @@ main:has(.editor) .customer-row{border-radius:16px;box-shadow:var(--shadow-1)}
 .cn-kind.place{background:#2b2418;color:#e8c07a}
 .cn-kind.plans{background:#1f2a20;color:#9fd0a8}
 .cn-empty{color:#7c7267;font-size:12.5px}
+/* ---- wallet buttons: Google active, Apple waiting for its certificate ---- */
+.wallet-btn{display:inline-flex;align-items:center;gap:7px}
+.wallet-mark{flex:0 0 auto;opacity:.9}
+.wallet-btn.soon,.ghost.soon{opacity:.62;cursor:default;pointer-events:none}
+.wallet-btn.soon em{font-style:normal;background:#f1ece3;color:#7c7267;border-radius:999px;padding:2px 8px;font-size:10.5px;font-weight:800;margin-inline-start:4px}
