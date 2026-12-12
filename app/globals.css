@@ -1399,3 +1399,22 @@ main:has(.editor) .customer-row{border-radius:16px;box-shadow:var(--shadow-1)}
  .hm-fig:nth-child(odd){border-inline-end:0}
  .hm-fig+.hm-fig{border-inline-start:1px solid #f3e9da}
 }
+
+/* The scanner, on its own screen. */
+.scan-page{padding:14px 14px 90px;display:grid;gap:12px;background:#f6f3ed;min-height:100vh}
+.scan-head{display:flex;align-items:center;gap:10px}
+.scan-back{border:1px solid #e6d9c6;background:#fff;border-radius:999px;padding:8px 12px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;color:#241f1a}
+.scan-head b{font-size:16px;color:#241f1a}
+.scan-shop{margin-inline-start:auto;font-size:12px;color:#8a7f70}
+.scan-note{margin:0;font-size:12px;color:#6b655c;line-height:1.7}
+.scan-open{width:100%}
+.scan-page form{display:grid;gap:8px;background:#fff;border:1px solid #ecdfcd;border-radius:14px;padding:12px}
+.scan-page label{display:grid;gap:6px;font-size:12.5px;color:#4a453e}
+.scan-page input{height:46px;border:1px solid #e6d9c6;border-radius:10px;padding:0 12px;font:inherit;background:#fff}
+.scan-card{display:grid;gap:8px;background:#fff;border:1px solid #ecdfcd;border-radius:16px;padding:14px}
+.scan-card strong{font-size:15px;color:#241f1a}
+.scan-card span{font-size:11.5px;color:#8a7f70}
+.scan-dots{display:flex;gap:6px}
+.scan-dots i{width:22px;height:22px;border-radius:50%;border:1.5px solid #e3d9c9;background:#fff}
+.scan-dots i.on{background:#e8720c;border-color:#e8720c}
+.scan-cam{display:grid;gap:8px}
