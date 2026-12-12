@@ -731,6 +731,7 @@ useEffect(()=>{setMounted(true)},[]);
  {record&&serviceList.length===0&&cardMode!=="discount"&&<form onSubmit={form(async f=>{const r=await post({action:"redeem",id:record.id,last:record.last,...f});Q(r.record);N(r.notice);W(r.walletSynced===false)})}>
  <strong>{record.name} · {record.stamps}/{goal}</strong>
  <p>{record.stamps>=goal?t("المكافأة مفتوحة","Reward unlocked"):t("المكافأة لسه مش مكتملة","Reward still locked")}</p>
+ {record.stamps<goal&&<button type="button" className="primary" disabled={busy} onClick={()=>run(async()=>{const r=await post({action:"staffVisit",id:record.id});Q(r.record);N(r.notice);W(r.walletSynced===false)})}>{t("+ ختم","+ stamp")}</button>}
  {record.stamps>=goal&&<><p>{reward}</p><label>{t("الخدمة","Service")}<select name="service"><option value="hair">{t("براشينج للشعر","Hair brushing")}</option><option value="pedi">{t("باديكير","Pedicure")}</option></select></label>
  {record.last+(data.cooldownMs||86400000)<=Date.now()?submit("تأكيد استخدام المكافأة","Confirm redemption"):<p>{t("الصرف متاح بعد "+cooldown+" من آخر زيارة.","Redemption opens after "+cooldown+" from the last visit.")}</p>}</>}
  </form>}
