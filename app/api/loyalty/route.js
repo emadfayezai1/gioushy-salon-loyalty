@@ -6,7 +6,7 @@ import {addServiceStamp, deleteService, listServices, memberServiceState, saveSe
 import {claimCoupon, deleteCoupon, listCoupons, lookupClaim, memberCoupons, redeemClaim, saveCoupon} from "../../../lib/coupons.mjs";
 import {findInviter, invitedCount, linkReferral, memberInviteCode, referralMap} from "../../../lib/referrals.mjs";
 import {deleteTier, listTiers, memberVisits, saveTier, tierFor, visitMap} from "../../../lib/tiers.mjs";
-import {PIN_COOKIE, cleanEmail, cleanPassword, cleanPin, passwordHash, listStaff, loginOwner, loginPin, ownerAccount, recordVisit, saveOwnerAccount, saveStaff, staffFromCookie, staffStats} from "../../../lib/staff.mjs";
+import {PIN_COOKIE, cleanEmail, cleanPassword, cleanPin, deskPinState, passwordHash, listStaff, loginOwner, loginPin, ownerAccount, recordVisit, saveDeskPin, saveOwnerAccount, saveStaff, staffFromCookie, staffStats} from "../../../lib/staff.mjs";
 import {database} from "../../../lib/db.mjs";
 import {cycleWindow,listNotifications,logNotification,notificationUsage} from "../../../lib/notifications.mjs";
 import {imageResponse,parseImage,readImage,saveImage} from "../../../lib/images.mjs";
@@ -319,6 +319,16 @@ export async function POST(req){
   return json({ok:true,staffName:result.staff.name,staffRole:result.staff.role},200,session(PIN_COOKIE,result.token,28800));
  }
  if(b.action==="staffPinLogout")return json({ok:true},200,session(PIN_COOKIE,"",0));
+ if(b.action==="deskPinState"){
+  if(!(await manager(req,program)))return fail("forbidden",403);
+  return json(await deskPinState(env,program.id));
+ }
+ if(b.action==="deskPinSave"){
+  if(!(await manager(req,program)))return fail("forbidden",403);
+  const result=await saveDeskPin(env,program.id,b.pin);
+  if(result.error)return fail(result.error);
+  return json({ok:true,set:true});
+ }
  if(b.action==="staffList"){
   if(!(await manager(req,program)))return fail("auth",403);
   const rows=await listStaff(env,program.id);
@@ -797,4 +807,4 @@ export async function POST(req){
   return json({notice:"redeemed",record,walletSynced});
  }
  return fail("details");
-}
+  }
