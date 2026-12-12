@@ -37,7 +37,7 @@ export default function Account({program,account,onSaved,onBack}){
     <p>ده الحساب اللي بيدخل بيه صاحب المحل على لوحة التحكم لوحده، من غير كلمة مرور الاستقبال المشتركة.</p>
    </div>
    <div className="editor-head-actions">
-    {onBack&&<button className="link" type="button" onClick={onBack}>رجوع للاستقبال</button>}
+    {onBack&&<button className="link" type="button" onClick={onBack}>رجوع للرئيسية</button>}
    </div>
   </div>
 
