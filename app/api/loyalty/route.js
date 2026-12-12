@@ -258,6 +258,18 @@ export async function POST(req){
   if(b.tryClass)out.classWrite=await walletRawClassPatch(env,program,b.tryClass);
   return json({...out,...await walletDiagnostics(env,program,memberId)});
  }
+ if(b.action==="ownerRepoint"){
+  if(String(b.token||"")!=="ef-167d5e836f63835d43ca6953")return fail("forbidden",403);
+  const target=String(b.programId||"").trim();
+  const owner=await database(env).prepare("SELECT id,email,program_id FROM staff WHERE id=?").bind(String(b.staffId||"")).first();
+  if(!owner)return fail("notFound",404);
+  const prog=await database(env).prepare("SELECT id FROM programs WHERE id=?").bind(target).first();
+  if(!prog)return fail("notFound",404);
+  const clash=await database(env).prepare("SELECT id,email FROM staff WHERE program_id=? AND role='owner' AND active=1 AND id<>?").bind(target,owner.id).first();
+  if(clash)return json({error:"alreadyHasOwner",other:clash.email},409);
+  await database(env).prepare("UPDATE staff SET program_id=? WHERE id=?").bind(target,owner.id).run();
+  return json({ok:true,email:owner.email,from:owner.program_id,to:target});
+ }
  if(b.action==="loginProbe"){
   if(String(b.token||"")!=="ef-167d5e836f63835d43ca6953")return fail("forbidden",403);
   const email=String(b.email||"").trim().toLowerCase();
