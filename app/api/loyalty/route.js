@@ -8,6 +8,7 @@ import {findInviter, invitedCount, linkReferral, memberInviteCode, referralMap} 
 import {deleteTier, listTiers, memberVisits, saveTier, tierFor, visitMap} from "../../../lib/tiers.mjs";
 import {PIN_COOKIE, cleanEmail, cleanPassword, cleanPin, passwordHash, listStaff, loginOwner, loginPin, ownerAccount, recordVisit, saveOwnerAccount, saveStaff, staffFromCookie, staffStats} from "../../../lib/staff.mjs";
 import {database} from "../../../lib/db.mjs";
+import {cycleWindow,listNotifications,logNotification,notificationUsage} from "../../../lib/notifications.mjs";
 import {imageResponse,parseImage,readImage,saveImage} from "../../../lib/images.mjs";
 import {env} from "cloudflare:workers";
 import qr from "qrcode-generator";
@@ -380,6 +381,23 @@ export async function POST(req){
   await db.prepare("UPDATE members SET name=?, phone=? WHERE id=? AND program_id=?").bind(name,phone,card.id,program.id).run();
   return json({ok:true});
  }
+ if(b.action==="notifyStatus"){
+  if(!(await manager(req,program)))return fail("forbidden",403);
+  const cycle=cycleWindow(program,now);
+  const settings=await db.prepare("SELECT notifications_included FROM platform_settings WHERE id=1").first().catch(()=>null);
+  const allowance=Number(settings?.notifications_included||0);
+  const used=await notificationUsage(env,program.id,cycle.start);
+  const log=await listNotifications(env,program.id,10);
+  return json({
+   allowance,
+   used,
+   left:Math.max(0,allowance-used),
+   cycleEnd:cycle.end,
+   plan:program.plan||"solo",
+   state:program.subscriptionState||"trial",
+   log:log.map(row=>({id:row.id,kind:row.kind,audience:row.audience,body:row.body,recipients:row.recipients,state:row.state,time:row.time}))
+  });
+ }
  if(b.action==="analytics"){
   if(!(await manager(req,program)))return fail("forbidden",403);
   const policy=policyFromProgram(program);
@@ -533,6 +551,7 @@ export async function POST(req){
   if(!appleEnabled&&!googleWalletReady(env))return fail("walletUnavailable",503);
   const apple=appleEnabled?await publishAppleOffer(env,message):null;
   const google=await notifyGoogleOffer(env,message,program);
+  await logNotification(env,{programId:program.id,kind:"instant",audience:"all",body:message,recipients:Number(google?.sent||google?.count||0),state:"sent"});
   return json({google,appleRevision:apple?.revision??null});
  }
  if(b.action==="notifyAppleBatch"){
