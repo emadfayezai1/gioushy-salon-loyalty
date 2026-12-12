@@ -356,6 +356,16 @@ function MoreScreen({t,data,go,onLogout}){
 // The dashboard home, transferred from the reference: the trial banner, the
 // launch checklist, the shop header with the two codes, the card tile and the
 // analytics row. Numbers come from the account, never invented.
+const HM_ICON={
+ key:<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="8" cy="12" r="3.2"/><path d="M11 12h9M17 12v3M20 12v2"/></svg>,
+ qr:<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14h1M14 20h3M20 17v4"/></svg>,
+ eye:<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg>,
+ stamp:<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M7 15h10l1 5H6z"/><path d="M10 15V9a2 2 0 1 1 4 0v6"/></svg>,
+ play:<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5l11 7-11 7z"/></svg>,
+ star:<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6L3.3 9.3l6.1-.7z"/></svg>,
+ tick:<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.4"><path d="M4 12.5l5 5L20 6.5"/></svg>,
+ chart:<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><rect x="4" y="12" width="4" height="8"/><rect x="10" y="7" width="4" height="13"/><rect x="16" y="10" width="4" height="10"/></svg>
+};
 function DashHome({t,en,data,onGo}){
  const [customers,setCustomers]=useState(null);
  const [sum,setSum]=useState(null);
@@ -391,11 +401,13 @@ function DashHome({t,en,data,onGo}){
    <div><b>{shop}</b><small>{t("حسابك","Your account")}</small></div>
   </header>
 
-  {!active&&<section className="dh-trial">
-   <h2>{t("الوضع التجريبي المجاني","Free trial")}</h2>
+  <section className={"dh-trial"+(active?" paid":"")}>
+   <h2>{active?t("اشتراكك شغّال","Your plan is active"):t("الوضع التجريبي المجاني","Free trial")}</h2>
+   {active&&<p>{t("كل المزايا مفتوحة لحد "+new Date(Number(data.subscriptionUntil||0)).toLocaleDateString("ar-EG"),"Every feature is open until "+new Date(Number(data.subscriptionUntil||0)).toLocaleDateString("en-GB"))}</p>}
+   {!active&&<>
    <p>{t("جرّب كل المزايا مجاناً لمدة ٧ أيام، بدون حد للعملاء وبدون كارت بنكي.","Try every feature free for 7 days, with no customer limit and no bank card.")}</p>
-   <a className="dh-trial-btn" href={"https://wa.me/201016649036?text="+encodeURIComponent(t("عايز أفعّل اشتراك "+shop,"I want to activate the subscription for "+shop))} target="_blank" rel="noreferrer">{t("ابدأ تجربتك المجانية (٧ أيام)","Start your free trial (7 days)")}</a>
-  </section>}
+   <a className="dh-trial-btn" href={"https://wa.me/201016649036?text="+encodeURIComponent(t("عايز أفعّل اشتراك "+shop,"I want to activate the subscription for "+shop))} target="_blank" rel="noreferrer">{t("ابدأ تجربتك المجانية (٧ أيام)","Start your free trial (7 days)")}</a></>}
+  </section>
 
   <section className="dh-launch">
    <div className="dh-launch-head">
@@ -501,16 +513,16 @@ function AppHome({t,en,data,onGo,save,busy}){
   </section>
 
   <section className="hm-actions">
-   <button type="button" className="hm-action" onClick={()=>onGo("admin")}><span>⌘</span><strong>{t("دخول الكاشير","Cashier sign in")}</strong></button>
-   <button type="button" className="hm-action" onClick={()=>onGo("launch")}><span>▣</span><strong>{t("QR التسجيل","Sign-up QR")}</strong></button>
+   <button type="button" className="hm-action" onClick={()=>onGo("admin")}><span>{HM_ICON.key}</span><strong>{t("دخول الكاشير","Cashier sign in")}</strong></button>
+   <button type="button" className="hm-action" onClick={()=>onGo("launch")}><span>{HM_ICON.qr}</span><strong>{t("QR التسجيل","Sign-up QR")}</strong></button>
   </section>
 
   <section className="hm-block">
    <div className="hm-block-head"><h2>{t("كارت الولاء","Loyalty card")}</h2><button type="button" className="hm-mini" disabled title={t("قريبًا","Soon")}>{t("+ برنامج جديد","+ New programme")}</button></div>
    <article className="hm-card">
     <div className="hm-card-top">
-     <button type="button" className="hm-eye" onClick={()=>onGo("settings")} aria-label={t("معاينة","Preview")}>◉</button>
-     <span className="hm-card-mark">✓</span>
+     <button type="button" className="hm-eye" onClick={()=>onGo("settings")} aria-label={t("معاينة","Preview")}>{HM_ICON.eye}</button>
+     <span className="hm-card-mark">{HM_ICON.stamp}</span>
      <div><strong>{data.plan==="multi"?t("باقة النمو","Growth"):t("الباقة الأساسية","Basic")}</strong><small>{Number(data.goal||0)+" "+t("ختمات","stamps")}</small></div>
     </div>
     <div className="hm-card-actions">
@@ -524,14 +536,14 @@ function AppHome({t,en,data,onGo,save,busy}){
    <div className="hm-block-head"><h2>{t("الأداء","Performance")}</h2><button type="button" className="hm-mini" onClick={()=>onGo("analytics")}>{t("التحليلات ‹","Analytics ‹")}</button></div>
    <div className="hm-figs">
     {[[t("إجمالي العملاء","Total customers"),sum?sum.customers:customers??0,"hm-i1"],[t("الكروت النشطة","Active cards"),sum?sum.activeCards:0,"hm-i2"],[t("الأختام اليوم","Stamps today"),sum?sum.stampsToday:0,"hm-i3"],[t("المكافآت المستبدلة","Rewards redeemed"),sum?sum.rewardsRedeemed:0,"hm-i4"]].map(([label,value,cls])=>
-     <div className="hm-fig" key={label}><span className={cls}>▮</span><small>{label}</small><b>{value}</b></div>)}
+     <div className="hm-fig" key={label}><span className={cls}>{HM_ICON.chart}</span><small>{label}</small><b>{value}</b></div>)}
    </div>
   </section>
 
   <section className="hm-block">
    <div className="hm-block-head"><h2>{t("أحدث العمليات","Latest operations")}</h2><button type="button" className="hm-mini" onClick={()=>onGo("activity")}>{t("عرض الكل ‹","View all ‹")}</button></div>
    {(sum&&sum.recent?sum.recent:[]).map((row,index)=>
-    <div className="hm-op" key={index}><span>{row.kind==="reward"?"★":"✓"}</span><b>{row.name||t("زبون","Customer")}</b><small>{row.kind==="reward"?t("استبدال مكافأة","Reward redeemed"):t("ختم جديد","New stamp")}</small></div>)}
+    <div className="hm-op" key={index}><span>{row.kind==="reward"?HM_ICON.star:HM_ICON.tick}</span><b>{row.name||t("زبون","Customer")}</b><small>{row.kind==="reward"?t("استبدال مكافأة","Reward redeemed"):t("ختم جديد","New stamp")}</small></div>)}
    {sum&&sum.recent&&sum.recent.length?null:<p className="hm-empty">{t("لسه مفيش عمليات. أول ختم هيظهر هنا.","No operations yet. The first stamp shows up here.")}</p>}
   </section>
 
@@ -1023,4 +1035,4 @@ function CardWizard({shopName,programId,onDone,busy}){
    </section>}
   </div>
  </div>;
-   }
+  }
