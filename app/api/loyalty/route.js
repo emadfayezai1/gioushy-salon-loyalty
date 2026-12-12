@@ -9,6 +9,7 @@ import {deleteTier, listTiers, memberVisits, saveTier, tierFor, visitMap} from "
 import {PIN_COOKIE, cleanEmail, cleanPassword, cleanPin, deskPinState, passwordHash, listStaff, loginOwner, loginPin, ownerAccount, recordVisit, saveDeskPin, saveOwnerAccount, saveStaff, staffFromCookie, staffStats} from "../../../lib/staff.mjs";
 import {database} from "../../../lib/db.mjs";
 import {cycleWindow,listNotifications,logNotification,notificationUsage} from "../../../lib/notifications.mjs";
+import {CONSOLE_COOKIE,consoleConfigured,consoleToken,createConsoleOwner,isConsole,logPlatform,platformLog,verifyConsoleOwner} from "../../../lib/console.mjs";
 import {imageResponse,parseImage,readImage,saveImage} from "../../../lib/images.mjs";
 import {env} from "cloudflare:workers";
 import qr from "qrcode-generator";
@@ -467,6 +468,114 @@ export async function POST(req){
    shopName:program.shopName||""
   });
  }
+ if(b.action==="consoleStatus"){
+  return json({configured:await consoleConfigured(env)});
+ }
+ if(b.action==="consoleSetup"){
+  const email=cleanEmail(b.email), password=cleanPassword(b.password);
+  if(!email||!password)return fail("details");
+  const result=await createConsoleOwner(env,email,password);
+  if(result.error==="closed")return fail("ownerExists",403);
+  await logPlatform(env,{kind:"console",target:"setup",note:"console account created"});
+  return json({ok:true},200,session(CONSOLE_COOKIE,await consoleToken(env),2592000));
+ }
+ if(b.action==="consoleLogin"){
+  const email=cleanEmail(b.email), password=cleanPassword(b.password);
+  if(!email||!password)return fail("details");
+  const result=await verifyConsoleOwner(env,email,password);
+  if(result.error)return fail("auth",403);
+  return json({ok:true},200,session(CONSOLE_COOKIE,await consoleToken(env),2592000));
+ }
+ if(b.action==="consoleLogout"){
+  return json({ok:true},200,session(CONSOLE_COOKIE,"",0));
+ }
+ if(b.action.startsWith("console")&&b.action!=="consoleStatus"&&b.action!=="consoleSetup"&&b.action!=="consoleLogin"&&b.action!=="consoleLogout"){
+  if(!(await isConsole(req,env)))return fail("forbidden",403);
+  const db2=database(env);
+  if(b.action==="consoleOverview"){
+   const programs=await db2.prepare("SELECT COUNT(*) AS total FROM programs").all().catch(()=>({results:[]}));
+   const rows=(await db2.prepare("SELECT id,shop_name,slug,plan,subscription_state,trial_ends,subscription_until FROM programs").all()).results||[];
+   const nowMs=Date.now();
+   let trial=0,active=0,stopped=0,expired=0;
+   rows.forEach(row=>{
+    const state=String(row.subscription_state||"trial");
+    if(state==="active")active++;
+    else if(state==="stopped")stopped++;
+    else if(Number(row.trial_ends||0)&&Number(row.trial_ends)<nowMs)expired++;
+    else trial++;
+   });
+   const settings=await db2.prepare("SELECT monthly_price,yearly_price,multi_monthly_price,multi_yearly_price,currency,notifications_included,notifications_multi FROM platform_settings WHERE id=1").first().catch(()=>null);
+   const visits=await db2.prepare("SELECT COUNT(*) AS total FROM visits").first().catch(()=>null);
+   return json({
+    businesses:{total:rows.length,trial,active,stopped,expired},
+    visits:Number(visits?.total||0),
+    plans:settings||{},
+    recent:(await platformLog(env,8))
+   });
+  }
+  if(b.action==="consolePlaces"){
+   const rows=(await db2.prepare("SELECT id,shop_name,slug,plan,subscription_state,trial_ends,subscription_until,created FROM programs ORDER BY created DESC").all()).results||[];
+   const nowMs=Date.now();
+   return json({places:rows.map(row=>{
+    const state=String(row.subscription_state||"trial");
+    const until=Number(row.subscription_until||0);
+    const trialEnds=Number(row.trial_ends||0);
+    const expiredState=state==="trial"&&trialEnds>0&&trialEnds<nowMs;
+    return {
+     id:row.id,
+     shopName:row.shop_name||row.id,
+     slug:row.slug||row.id,
+     plan:row.plan||"solo",
+     state:state==="active"&&until>0&&until<nowMs?"expired":state,
+     expired:expiredState,
+     trialEnds,
+     until,
+     created:Number(row.created||0)
+    };
+   })});
+  }
+  if(b.action==="consolePlaceSet"){
+   const id=String(b.id||"").trim();
+   if(!id)return fail("details");
+   const target=(await db2.prepare("SELECT id FROM programs WHERE id=?").bind(id).first());
+   if(!target)return fail("missing",404);
+   const mode=String(b.mode||"");
+   const days=Math.max(1,Math.min(3650,Number(b.days)||30));
+   if(mode==="activate"){
+    await db2.prepare("UPDATE programs SET subscription_state='active',subscription_until=? WHERE id=?").bind(Date.now()+days*86400000,id).run();
+    await logPlatform(env,{kind:"place",target:id,note:"activated for "+days+" days"});
+   }else if(mode==="stop"){
+    await db2.prepare("UPDATE programs SET subscription_state='stopped' WHERE id=?").bind(id).run();
+    await logPlatform(env,{kind:"place",target:id,note:"stopped"});
+   }else if(mode==="extend"){
+    const current=await db2.prepare("SELECT subscription_until FROM programs WHERE id=?").bind(id).first();
+    const base=Math.max(Date.now(),Number(current?.subscription_until||0));
+    await db2.prepare("UPDATE programs SET subscription_state='active',subscription_until=? WHERE id=?").bind(base+days*86400000,id).run();
+    await logPlatform(env,{kind:"place",target:id,note:"extended by "+days+" days"});
+   }else if(mode==="trial"){
+    await db2.prepare("UPDATE programs SET subscription_state='trial',trial_ends=? WHERE id=?").bind(Date.now()+days*86400000,id).run();
+    await logPlatform(env,{kind:"place",target:id,note:"back on trial for "+days+" days"});
+   }else return fail("details");
+   return json({ok:true});
+  }
+  if(b.action==="consolePlans"){
+   const settings=await db2.prepare("SELECT monthly_price,yearly_price,multi_monthly_price,multi_yearly_price,currency,notifications_included,notifications_multi,trial_days FROM platform_settings WHERE id=1").first().catch(()=>null);
+   return json({plans:settings||{}});
+  }
+  if(b.action==="consolePlanSave"){
+   const clean=value=>Math.max(0,Math.min(1000000,Number(value)||0));
+   const currency=["EGP","USD"].includes(String(b.currency))?String(b.currency):"EGP";
+   await db2.prepare("UPDATE platform_settings SET monthly_price=?,yearly_price=?,multi_monthly_price=?,multi_yearly_price=?,currency=?,notifications_included=?,notifications_multi=?,trial_days=?,updated=? WHERE id=1")
+    .bind(clean(b.monthlyPrice),clean(b.yearlyPrice),clean(b.multiMonthlyPrice),clean(b.multiYearlyPrice),currency,clean(b.notificationsIncluded),clean(b.notificationsMulti),Math.max(0,Math.min(90,Number(b.trialDays)||7)),Date.now())
+    .run();
+   await logPlatform(env,{kind:"plans",target:"settings",note:"prices and allowances saved"});
+   return json({ok:true});
+  }
+  if(b.action==="consoleLog"){
+   return json({rows:await platformLog(env,60)});
+  }
+  return fail("details");
+ }
  if(b.action==="analytics"){
   if(!(await manager(req,program)))return fail("forbidden",403);
   const policy=policyFromProgram(program);
@@ -807,4 +916,4 @@ export async function POST(req){
   return json({notice:"redeemed",record,walletSynced});
  }
  return fail("details");
-  }
+     }
