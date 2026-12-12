@@ -199,7 +199,8 @@ function LoginPage({t,en,setEn,platform}){
    const r=await fetch("/api/loyalty",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"ownerLogin",email:form.email,password:form.password})});
    const v=await r.json().catch(()=>({}));
    if(!r.ok)throw Error(v.error||"network");
-   location.href=v.programId?"/app?program="+encodeURIComponent(v.programId):"/app";
+   if(!v.programId){ERR(en?"This account is not attached to a business yet. Contact support.":"الحساب ده مش مربوط بمحل. كلّم الدعم.");return}
+   location.href="/app?program="+encodeURIComponent(v.programId);
   }catch(failure){ERR(messages[failure.message]?.[+en]||failure.message||"network")}
   finally{BUSY(false)}
  }
@@ -939,4 +940,4 @@ function CardWizard({shopName,programId,onDone,busy}){
    </section>}
   </div>
  </div>;
-}
+   }
