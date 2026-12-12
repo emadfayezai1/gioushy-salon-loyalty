@@ -155,6 +155,8 @@ function SignupPage({t,en,setEn,platform,onDone}){
  const [error,ERR]=useState("");
  const [show,SHOW]=useState(false);
  const set=(k,v)=>F(current=>({...current,[k]:v}));
+ // A PIN belongs to one shop, so a link without one cannot sign anyone in.
+ const sendPin=()=>{const shopId=shop();if(!shopId){ERR(en?"This link has no shop in it. Open the scanner link from the dashboard.":"اللينك ده ناقصه المحل. افتح لينك الماسح من لوحة التحكم.");return}send({action:"staffPin",pin:form.pin.trim(),programId:shopId})};
  async function submit(event){
   event.preventDefault();ERR("");BUSY(true);
   try{
@@ -245,7 +247,7 @@ function AppAuth({t,en,platform,staffOpen,setStaffOpen}){
    <div className="app-auth-brand"><span className="landing-brand-mark">EF</span><span>{platform}</span></div>
    <h1>{t("دخول الموظفين","Staff sign in")}</h1>
    <p>{t("اكتب الرقم السري بتاعك.","Type your PIN.")}</p>
-   <form onSubmit={event=>{event.preventDefault();send({action:"staffPin",pin:form.pin.trim(),programId:shop()})}}>
+   <form onSubmit={event=>{event.preventDefault();sendPin()}}>
     <label>{t("الرقم السري بتاعك","Your PIN")}<input dir="ltr" inputMode="numeric" maxLength={6} type="password" autoComplete="off" value={form.pin} onChange={e=>set("pin",e.target.value)} placeholder="••••"/></label>
     {error&&<aside role="status">{error}</aside>}
     <button className="primary" type="submit" disabled={busy||form.pin.trim().length<4}>{busy?t("لحظة…","One moment…"):t("دخول بالرقم السري","Sign in with PIN")}</button>
@@ -269,7 +271,7 @@ function AppAuth({t,en,platform,staffOpen,setStaffOpen}){
     <form onSubmit={event=>{event.preventDefault();send({action:"staffPin",pin:form.pin})}}>
      <label>{t("الرقم السري بتاعك","Your PIN")}<input dir="ltr" inputMode="numeric" maxLength={6} type="password" value={form.pin} onChange={e=>set("pin",e.target.value)} placeholder="••••"/></label>
      {error&&<aside role="status">{error}</aside>}
-     <button className="ghost" type="button" disabled={busy||form.pin.trim().length<4} onClick={()=>send({action:"staffPin",pin:form.pin.trim(),programId:shop()})}>{busy?t("لحظة…","One moment…"):t("دخول بالرقم السري","Sign in with PIN")}</button>
+     <button className="ghost" type="button" disabled={busy||form.pin.trim().length<4} onClick={()=>sendPin()}>{busy?t("لحظة…","One moment…"):t("دخول بالرقم السري","Sign in with PIN")}</button>
     </form>
     <form onSubmit={event=>{event.preventDefault();send({action:"staff",key:form.key})}}>
      <label>{t("كلمة مرور الاستقبال","Reception password")}<input dir="ltr" type="password" value={form.key} onChange={e=>set("key",e.target.value)} placeholder="••••••••"/></label>
@@ -933,4 +935,4 @@ function CardWizard({shopName,programId,onDone,busy}){
    </section>}
   </div>
  </div>;
- }
+                                                                          }
