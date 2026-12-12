@@ -513,6 +513,16 @@ export async function POST(req){
     recent:(await platformLog(env,8))
    });
   }
+  if(b.action==="consolePlacesPrune"){
+   const rows=(await db2.prepare("SELECT id,shop_name FROM programs WHERE id<>'"+DEFAULT_PROGRAM_ID+"' AND id NOT IN (SELECT DISTINCT program_id FROM members)").all()).results||[];
+   let removed=0;
+   for(const row of rows){
+    await db2.prepare("DELETE FROM programs WHERE id=?").bind(row.id).run().catch(()=>{});
+    removed++;
+   }
+   await logPlatform(env,{kind:"place",target:"prune",note:"removed "+removed+" empty places"});
+   return json({ok:true,removed});
+  }
   if(b.action==="consolePlaces"){
    const rows=(await db2.prepare("SELECT id,shop_name,slug,plan,subscription_state,trial_ends,subscription_until,created FROM programs ORDER BY created DESC").all()).results||[];
    const nowMs=Date.now();
