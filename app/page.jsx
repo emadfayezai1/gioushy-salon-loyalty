@@ -222,6 +222,8 @@ function LoginPage({t,en,setEn,platform}){
 
 // The dashboard's own way in. One screen, one job: sign the business in.
 function AppAuth({t,en,platform,staffOpen,setStaffOpen}){
+ // Which business the desk is signing in to: /c/<slug>, or ?program=<id>.
+ const shop=()=>{try{const hit=/^\/c\/([a-z0-9-]{1,40})/i.exec(location.pathname||"");if(hit)return hit[1].toLowerCase();return (new URLSearchParams(location.search).get("program")||"").toLowerCase()}catch{return ""}};
  const [form,F]=useState({email:"",password:"",key:"",pin:""});
  const [pinScreen,setPinScreen]=useState(false);
  const [busy,BUSY]=useState(false);
@@ -235,7 +237,7 @@ function AppAuth({t,en,platform,staffOpen,setStaffOpen}){
    if(!r.ok)throw Error(v.error||"network");
    const target=v.programId?("/app?program="+encodeURIComponent(v.programId)):"/app";
    location.href=target;
-  }catch(failure){ERR(MESSAGES[failure.message]?.[+en]||failure.message||"network")}
+  }catch(failure){ERR(failure.message==="auth"?(en?"Wrong details, try again":"البيانات مش مظبوطة، جرّب تاني"):(failure.message==="network"?(en?"No connection, try again":"مفيش اتصال، جرّب تاني"):(failure.message||(en?"Something went wrong":"حصلت مشكلة، جرّب تاني"))))}
   finally{BUSY(false)}
  }
  if(pinScreen)return <div className="app-auth">
@@ -243,7 +245,7 @@ function AppAuth({t,en,platform,staffOpen,setStaffOpen}){
    <div className="app-auth-brand"><span className="landing-brand-mark">EF</span><span>{platform}</span></div>
    <h1>{t("دخول الموظفين","Staff sign in")}</h1>
    <p>{t("اكتب الرقم السري بتاعك.","Type your PIN.")}</p>
-   <form onSubmit={event=>{event.preventDefault();send({action:"staffPin",pin:form.pin.trim()})}}>
+   <form onSubmit={event=>{event.preventDefault();send({action:"staffPin",pin:form.pin.trim(),programId:shop()})}}>
     <label>{t("الرقم السري بتاعك","Your PIN")}<input dir="ltr" inputMode="numeric" maxLength={6} type="password" autoComplete="off" value={form.pin} onChange={e=>set("pin",e.target.value)} placeholder="••••"/></label>
     {error&&<aside role="status">{error}</aside>}
     <button className="primary" type="submit" disabled={busy||form.pin.trim().length<4}>{busy?t("لحظة…","One moment…"):t("دخول بالرقم السري","Sign in with PIN")}</button>
@@ -267,7 +269,7 @@ function AppAuth({t,en,platform,staffOpen,setStaffOpen}){
     <form onSubmit={event=>{event.preventDefault();send({action:"staffPin",pin:form.pin})}}>
      <label>{t("الرقم السري بتاعك","Your PIN")}<input dir="ltr" inputMode="numeric" maxLength={6} type="password" value={form.pin} onChange={e=>set("pin",e.target.value)} placeholder="••••"/></label>
      {error&&<aside role="status">{error}</aside>}
-     <button className="ghost" type="button" disabled={busy||form.pin.trim().length<4} onClick={()=>send({action:"staffPin",pin:form.pin.trim()})}>{busy?t("لحظة…","One moment…"):t("دخول بالرقم السري","Sign in with PIN")}</button>
+     <button className="ghost" type="button" disabled={busy||form.pin.trim().length<4} onClick={()=>send({action:"staffPin",pin:form.pin.trim(),programId:shop()})}>{busy?t("لحظة…","One moment…"):t("دخول بالرقم السري","Sign in with PIN")}</button>
     </form>
     <form onSubmit={event=>{event.preventDefault();send({action:"staff",key:form.key})}}>
      <label>{t("كلمة مرور الاستقبال","Reception password")}<input dir="ltr" type="password" value={form.key} onChange={e=>set("key",e.target.value)} placeholder="••••••••"/></label>
@@ -931,4 +933,4 @@ function CardWizard({shopName,programId,onDone,busy}){
    </section>}
   </div>
  </div>;
-     }
+ }
