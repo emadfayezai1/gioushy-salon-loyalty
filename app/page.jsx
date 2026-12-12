@@ -482,7 +482,38 @@ useEffect(()=>{setMounted(true)},[]);
  const submit=(a,b)=><button className="primary" disabled={busy||!loaded}>{t(a,b)}</button>;
  const onApp=isApp();
  const bottomNav=data.staff&&onApp?<BottomNav t={t} mode={mode} go={M}/>:null;
- const appScreen=node=><div className="app-screen">{node}{bottomNav}</div>;
+ 
+// An owner whose business row is gone: the account is real, the shop is not
+// there yet, so this is the one screen that makes sense - name the shop and it
+// exists. No second sign-up, no dead end.
+function FirstShop({t,en,onCreated}){
+ const [name,setName]=useState("");
+ const [busy,setBusy]=useState(false);
+ const [err,setErr]=useState("");
+ const go=async()=>{
+  if(!name.trim()||busy)return;
+  setBusy(true);setErr("");
+  try{
+   const r=await fetch("/api/loyalty",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"ownerCreateProgram",businessName:name.trim()})});
+   const v=await r.json().catch(()=>null);
+   if(v&&v.ok){onCreated&&onCreated();return;}
+   setErr(t("مقدرناش نعمل المحل. جرّب تاني.","We could not create the shop. Try again."));
+  }catch{setErr(t("مشكلة في الاتصال. جرّب تاني.","Connection problem. Try again."));}
+  setBusy(false);
+ };
+ return <main className="app-auth"><div className="app-auth-card">
+  <span className="app-auth-brand"><b>EF Stamp</b></span>
+  <h1>{t("أنشئ أول محل","Create your first shop")}</h1>
+  <p>{t("اكتب اسم المحل وهنعملّه كارت ولاء على طول.","Type your shop name and its loyalty card is made right away.")}</p>
+  <form onSubmit={e=>{e.preventDefault();go();}}>
+   <label>{t("اسم المحل","Shop name")}<input value={name} onChange={e=>setName(e.target.value)} maxLength={60} autoFocus/></label>
+   {err?<p style={{color:"#b3261e",fontSize:"13px",margin:0}}>{err}</p>:null}
+   <button type="submit" className="primary" disabled={busy||!name.trim()}>{busy?t("لحظة…","One moment…"):t("أنشئ المحل","Create the shop")}</button>
+  </form>
+ </div></main>;
+}
+
+const appScreen=node=><div className="app-screen">{node}{bottomNav}</div>;
  const shellNav=data.staff?<nav className="shell-nav">
   
   {onApp&&<button type="button" className={"shell-tab"+(mode==="home"?" active":"")} onClick={()=>M("home")}>{t("الرئيسية","Home")}</button>}
@@ -576,6 +607,7 @@ useEffect(()=>{setMounted(true)},[]);
  if(wizardOn)return <CardWizard shopName={data.program?.shopName||data.programName} busy={busy}
   programId={data.programId}
   onDone={async v=>{await post({action:"editorSave",programId:data.programId,patch:v});await refresh();}} />;
+ if(onApp&&data.staff&&data.noProgram)return <FirstShop t={t} en={en} onCreated={()=>refresh().catch(()=>{})} />;
  if(onApp&&data.staff&&mode==="home")return appScreen(<DashHome t={t} en={en} data={data} onGo={key=>M(key)}/>);
  if(onApp&&data.staff&&mode==="card")return appScreen(<CardSettings program={data.program} programs={data.programs} onSaved={refresh} onBack={()=>M("home")} onNotify={()=>M("admin")}/>);
  if(onApp&&data.staff&&mode==="more")return appScreen(<MoreScreen t={t} data={data} go={M} onLogout={()=>run(async()=>{await post({action:"logout"});await refresh()})}/>);
