@@ -37,7 +37,9 @@ export default function Launch({program,onBack,onGo}){
 
  const shop=program?.shopName||program?.programName||"المحل";
  const slug=program?.slug||program?.id||"";
- const scannerLink=origin?origin+"/app":"";
+ // The desk link carries the shop: a PIN belongs to one business, so a bare
+ // /app cannot resolve it. This is the link he sends and the desk bookmarks.
+ const scannerLink=origin?(origin+"/app?program="+encodeURIComponent(program?.id||"")):"";
  const customerLink=origin&&slug?origin+"/c/"+slug:"";
  const qrSrc="/api/loyalty?program="+encodeURIComponent(program?.id||"")+"&qr";
 
