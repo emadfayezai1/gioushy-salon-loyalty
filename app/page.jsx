@@ -1,5 +1,5 @@
 "use client";
-import {useEffect,useState} from "react";
+import {useEffect,useRef,useState} from "react";
 import CardScanner from "./card-scanner";
 import CardSettings from "./card-settings";
 import Customers from "./customers";
@@ -14,7 +14,7 @@ const messages={
  offerLimit:["جوجل وقف الإرسال بسبب حد الإشعارات. جرّب لاحقًا.","Google’s notification limit was reached. Try later."],
  offerFailed:["جوجل ما قبلش الإشعار. راجع إعدادات Google Wallet.","Google rejected the notification. Check Google Wallet setup."],
  offerUnconfirmed:["تعذّر تأكيد الإرسال. راجع الكارت قبل ما تبعت تاني.","Could not confirm delivery. Check a pass before resending."],
- walletUnavailable:["فعّل قناة Wallet الأول.","Set up a Wallet channel first."],camera:["تعذّر فتح الكاميرا. اسمح بالوصول إليها أو اكتب كود العضوية.","Camera unavailable. Allow camera access or type the member number."],credited:["اتسجلت زيارتك واتضاف ختم للكارت.","Visit recorded. Your stamp is on the card."],cooldown:["زيارتك اتسجلت بالفعل. تقدر تسجل تاني بعد مرور ٢٤ ساعة.","Your visit is already recorded. Allow 24 hours between visits."],ready:["مكافأتك جاهزة. ورّي كود العضوية للاستقبال.","Your reward is ready. Show reception your member code."],redeemed:["تم تأكيد استخدام المكافأة.","Reward redemption confirmed."],auth:["الكود غير صحيح. حاول مرة تانية.","That code didn’t match. Try again."],session:["الجلسة انتهت. سجّل الدخول تاني من الاستقبال.","Your session ended. Sign in at reception again."],passwordMismatch:["كلمتين السر مش زي بعض.","The two passwords do not match."],weakPassword:["كلمة السر قصيرة. خليها ٨ أحرف على الأقل.","That password is short. Use at least 8 characters."],emailTaken:["الإيميل ده مستخدم بالفعل.","That email is already in use."],ownerExists:["في حساب لصاحب المحل بالفعل. اللينك ده مقفول.","An owner account already exists. This link is closed."],forbidden:["الإجراء ده لصاحب المحل بس.","Owner only."],duplicate:["في تصنيف بنفس الاسم بالفعل. اختار اسم تاني.","A tier with this name already exists."],exists:["الرقم ده له كارت بالفعل. استخدم كود الاسترجاع.","This phone already has a card. Use your recovery code."],details:["راجع البيانات المدخلة.","Please check your details."],scan:["امسح QR الموجود في الصالون.","Scan the QR at the salon."],missing:["رقم العضوية غير موجود.","Member number not found."],ineligible:["تعذّر الاستبدال. راجع الرصيد وموعد آخر زيارة.","Unable to redeem. Check the balance and last visit."],saved:["تم حفظ العرض.","Offer saved."],network:["تعذّر الاتصال. حاول تاني.","Connection failed. Please try again."],already:["الكوبون مستلم بالفعل.","You already claimed this coupon."],full:["عدد الكوبونات خلص.","This coupon is fully claimed."],expired:["الكوبون منتهي.","This coupon has expired."],couponRedeemed:["تم استخدام الكوبون.","Coupon redeemed."]};
+ walletUnavailable:["فعّل قناة Wallet الأول.","Set up a Wallet channel first."],camera:["تعذّر فتح الكاميرا. اسمح بالوصول إليها أو اكتب كود العضوية.","Camera unavailable. Allow camera access or type the member number."],credited:["اتسجلت زيارتك واتضاف ختم للكارت.","Visit recorded. Your stamp is on the card."],cooldown:["زيارتك اتسجلت بالفعل. تقدر تسجل تاني بعد مرور ٢٤ ساعة.","Your visit is already recorded. Allow 24 hours between visits."],ready:["مكافأتك جاهزة. ورّي كود العضوية للاستقبال.","Your reward is ready. Show reception your member code."],redeemed:["تم تأكيد استخدام المكافأة.","Reward redemption confirmed."],auth:["الكود غير صحيح. حاول مرة تانية.","That code didn’t match. Try again."],session:["الجلسة انتهت. سجّل الدخول تاني من الاستقبال.","Your session ended. Sign in at reception again."],passwordMismatch:["كلمتين السر مش زي بعض.","The two passwords do not match."],weakPassword:["كلمة السر قصيرة. خليها ٨ أحرف على الأقل.","That password is short. Use at least 8 characters."],emailTaken:["الإيميل ده مستخدم بالفعل.","That email is already in use."],ownerExists:["في حساب لصاحب المحل بالفعل. اللينك ده مقفول.","An owner account already exists. This link is closed."],forbidden:["الإجراء ده لصاحب المحل بس.","Owner only."],duplicate:["في تصنيف بنفس الاسم بالفعل. اختار اسم تاني.","A tier with this name already exists."],exists:["الرقم ده له كارت بالفعل. استخدم كود الاسترجاع.","This phone already has a card. Use your recovery code."],details:["راجع البيانات المدخلة.","Please check your details."],scan:["امسح QR الموجود في الصالون.","Scan the QR at the salon."],missing:["رقم العضوية غير موجود.","Member number not found."],couponMissing:["مفيش كوبون بالكود ده.","No coupon with that code."],ineligible:["تعذّر الاستبدال. راجع الرصيد وموعد آخر زيارة.","Unable to redeem. Check the balance and last visit."],saved:["تم حفظ العرض.","Offer saved."],network:["تعذّر الاتصال. حاول تاني.","Connection failed. Please try again."],already:["الكوبون مستلم بالفعل.","You already claimed this coupon."],full:["عدد الكوبونات خلص.","This coupon is fully claimed."],expired:["الكوبون منتهي.","This coupon has expired."],couponRedeemed:["تم استخدام الكوبون.","Coupon redeemed."]};
 const empty={goal:5,discount:100,member:null};
 // The platform's own front page. It is the only page a visitor sees at the
 // root: what EF Stamp is, what a card does, and the two ways in, a business
@@ -472,6 +472,7 @@ function AppHome({t,en,data,onGo,save,busy}){
 }
 
 export default function Home(){
+ const deskHome=useRef(false);
  const [mounted,setMounted]=useState(false),[editOpen,setEditOpen]=useState(false),[editName,setEditName]=useState(""),[editPhone,setEditPhone]=useState(""),[cc,setCc]=useState("+20"),[setupTok,setSetupTok]=useState(""),[setupOn,setSetupOn]=useState(false),[setupDetail,setSetupDetail]=useState(""),[pw,setPw]=useState(""),[en,E]=useState(false),[data,D]=useState(empty),[mode,M]=useState("card"),[notice,N]=useState(""),[busy,B]=useState(false),[recovery,R]=useState(""),[record,Q]=useState(null),[loaded,L]=useState(false);
  const [offerPreview,setOfferPreview]=useState(""),[offerResult,setOfferResult]=useState(null);
  const [scanner,S]=useState(""),[code,C]=useState(""),[walletWarning,W]=useState(false),[svcState,SV]=useState([]),[claim,setClaim]=useState(null),[origin,setOrigin]=useState(""),[gone,GONE]=useState(false),[scanProgram,setScanProgram]=useState(""),[staffOpen,setStaffOpen]=useState(false);
@@ -518,6 +519,8 @@ useEffect(()=>{setMounted(true)},[]);
   // person to sign in a second time.
   if(d.redirectProgram&&d.redirectProgram!==slug&&isApp()){location.replace("/app?program="+encodeURIComponent(d.redirectProgram));return d}
   D(d);L(true);
+  // A cashier works from the scanner, so that is where a desk session opens.
+  if(!deskHome.current&&d.staff&&d.staffRole!=="owner"){deskHome.current=true;M("admin")}
   // A scanned table QR lands on the platform page, so remember which business
   // that key belongs to and use it for everything the visitor does next.
   if(!slug&&visit)setScanProgram(d.programId||"");
@@ -738,7 +741,7 @@ useEffect(()=>{setMounted(true)},[]);
  <button className="link" disabled={busy||!!scanner} onClick={()=>S("reward")}>{t("مسح كارت للمكافأة","Scan card for redemption")}</button>
  {scanner&&<div><CardScanner label={t("كاميرا مسح الكارت","Card scanner camera")} onRead={scanCard} onError={()=>{S("");N("camera")}}/><button className="link" onClick={()=>S("")}>{t("إغلاق الكاميرا","Close camera")}</button></div>}
  </>}
- <form onSubmit={form(async f=>{Q(null);SV([]);const found=await post({action:"lookup",...f});Q(found.record);SV(found.services||[])})}>
+ <form onSubmit={form(async f=>{Q(null);SV([]);const found=await post({action:"lookup",...f});Q(found.record||null);SV(found.services||[]);if(!found.record)N("missing")})}>
  {input(t("كود العضوية","Member number"),"id",{value:code,onChange:e=>{C(e.target.value);Q(null)},dir:"ltr"})}{submit("عرض الكارت","Find card")}
  </form>
  {record&&serviceList.length>0&&cardMode!=="discount"&&<div className="desk-services">
@@ -761,7 +764,7 @@ useEffect(()=>{setMounted(true)},[]);
  </form>}
  </section>
  <section><h2>{t("كوبونات العملاء","Customer coupons")}</h2><p>{t("اكتب الكود اللي العميل بيوريه على كارت.","Type the code the customer shows.")}</p>
-  <form onSubmit={form(async f=>{setClaim(null);setClaim((await post({action:"couponLookup",code:f.code})).claim)})}>
+  <form onSubmit={form(async f=>{setClaim(null);const v=await post({action:"couponLookup",code:f.code});setClaim(v.claim||null);if(!v.claim)N("couponMissing")})}>
    {input(t("كود الكوبون","Coupon code"),"code",{dir:"ltr"})}{submit("بحث","Find")}
   </form>
   {claim&&<div className={"desk-service"+(claim.redeemed?"":" done")}>
@@ -940,4 +943,4 @@ function CardWizard({shopName,programId,onDone,busy}){
    </section>}
   </div>
  </div>;
-   }
+ }
