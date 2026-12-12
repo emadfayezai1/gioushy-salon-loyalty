@@ -16,87 +16,204 @@ const empty={goal:5,discount:100,member:null};
 // The platform's own front page. It is the only page a visitor sees at the
 // root: what EF Stamp is, what a card does, and the two ways in, a business
 // signing up or an owner signing in. A business's card page lives at /c/<slug>.
-function Landing({t,en,platform,onDone}){
- const [view,V]=useState("signup");
- const [form,F]=useState({businessName:"",email:"",password:"",slug:""});
+// The platform's front page, transferred from the reference site: one hero with
+// the wallet card and a live stamp button, the three customer steps, the
+// dashboard feature grid, the paper-versus-digital compare, the plans and the
+// FAQ. The forms live on their own pages (/signup, /login), like the reference.
+const ICON={
+ store:<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16l-1.2-4.2A1 1 0 0 0 17.8 4H6.2a1 1 0 0 0-1 .8L4 9Zm0 0v9a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V9"/><path d="M9 19v-5h6v5"/></svg>,
+ phone:<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/><path d="M11 18h2"/></svg>,
+ mail:<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>,
+ lock:<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>,
+ eye:<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.6"/></svg>,
+};
+
+function SiteHead({t,en,setEn,platform}){
+ return <header className="lp-head">
+  <a className="lp-brand" href="/"><span className="lp-brand-mark">EF</span><span>{platform}</span></a>
+  <nav className="lp-head-nav">
+   <a href="#demo">{t("شكل الكارت","Card")}</a>
+   <a href="#how">{t("طريقة العمل","How it works")}</a>
+   <a href="#dashboard">{t("المميزات","Features")}</a>
+   <a href="#faq">{t("الأسئلة الشائعة","FAQ")}</a>
+  </nav>
+  <div className="lp-head-actions">
+   <button type="button" className="lp-lang" onClick={()=>setEn(!en)}>{en?"العربية":"English"}</button>
+   <a className="lp-signin" href="/login">{t("تسجيل الدخول","Sign in")}</a>
+   <a className="lp-try" href="/signup">{t("جرب مجاناً","Try free")}</a>
+  </div>
+ </header>;
+}
+
+function Landing({t,en,setEn,platform}){
+ const [stamps,setStamps]=useState(3);
+ const plans=(typeof window!=="undefined"&&window.__plans)||[];
+ return <main className="lp">
+  <SiteHead t={t} en={en} setEn={setEn} platform={platform}/>
+  <section className="lp-hero">
+   <span className="lp-eyebrow">{t("كروت الولاء الرقمية لزبائنك","Digital loyalty cards for your customers")}</span>
+   <h1>{t("ابدأ برنامج الولاء في","Start your loyalty programme in")}<br/>{t("أقل من دقيقة","under a minute")}</h1>
+   <p>{t("الكارت في محفظة الموبايل. بدون ما الزبون يحمل أي تطبيق! افتح حسابك، صمم كارتك بهوية محلك وفعّل برنامج الولاء في دقيقة.","The card lives in the phone wallet, with no app for the customer to install. Open your account, design the card in your shop's identity and switch the programme on in a minute.")}</p>
+   <div className="lp-wallets"><span>Add to <b>Apple Wallet</b></span><span>Save to <b>Google Wallet</b></span></div>
+   <div className="lp-cta-row">
+    <a className="lp-cta" href="/signup">{t("ابدأ مجاناً — صمم كارتك الآن","Start free — design your card now")}</a>
+    <a className="lp-ghost" href={"https://wa.me/201016649036"} target="_blank" rel="noreferrer">{t("تحدث معنا","Talk to us")}</a>
+   </div>
+   <div className="lp-demo" id="demo">
+    <span className="lp-demo-cap">{t("ده الشكل عند العميل بالـ Wallet","This is how it looks in the customer's wallet")}</span>
+    <div className="lp-pass">
+     <div className="lp-pass-top"><span className="lp-pass-logo">C</span><b>Coffee &amp; Co.</b><span className="lp-pass-badge">{t("المكافأة","REWARD")}<i>CARD</i></span></div>
+     <div className="lp-pass-mid"><small>{t("الاسم","NAME")}</small><b>Sara Ahmed</b><span className="lp-pass-scan">{t("امسح للختم","SCAN TO STAMP")}</span></div>
+     <div className="lp-pass-stamps">{Array.from({length:5},(_,i)=><i key={i} className={i<stamps?"on":""}/>)}</div>
+     <div className="lp-pass-foot">
+      <span><small>{t("المكافأة","REWARD")}</small><b>Buy 5 coffees, get 1 free</b></span>
+      <span><small>{t("الأختام","STAMPS")}</small><b dir="ltr">{stamps} / 5</b></span>
+     </div>
+    </div>
+    <div className="lp-demo-row">
+     <span>{t("الختمات: ","Stamps: ")}<b>{stamps}</b> {t("من 5","of 5")}</span>
+     <button type="button" className="lp-stamp-btn" onClick={()=>setStamps(s=>Math.min(5,s+1))}>{t("اختم نقطة","Add a stamp")}</button>
+    </div>
+    <div className="lp-sync"><i/>{t("تحديث فوري على شاشة الزبون","Live sync to the customer's screen")}<em>Live Sync</em></div>
+   </div>
+  </section>
+
+  <section className="lp-band" id="how">
+   <span className="lp-eyebrow">{t("سهل وبدون أي تعقيد","Simple, nothing complicated")}</span>
+   <h2>{t("إزاي شغال عند العميل؟","How it works for the customer")}</h2>
+   <ol className="lp-steps">
+    {[[t("يمسح الـ QR بكاميرا موبايله","Scans the QR with the phone camera"),t("بدون أي تطبيق أو تسجيل معقد.. بيمسح الكود المطبوع عندك في المحل في ثانية واحدة.","No app and no complicated signup. They scan the code printed in your shop in one second.")],
+      [t("الكارت ينزل فوراً في الـ Wallet","The card lands in the wallet at once"),t("الكارت بيتحفظ تلقائياً في محفظة Apple Wallet أو Google Wallet الرسمية في الموبايل.","The card saves itself into Apple Wallet or Google Wallet, the ones already on the phone.")],
+      [t("الكاشير يختم عبر ماسح الويب","The cashier stamps from the web scanner"),t("من خلال رابط ماسح (Scanner) بيفتح من متصفح أي جهاز (موبايل، تابلت، أو كاشير POS) بدون تحميل برامج، بيمسح كود كارت الزبون في ثانية والأختام بتزيد فوراً.","A scanner link opens in any browser, phone, tablet or POS, with no software to install. It reads the customer's card code and the stamp lands immediately.")]].map(([title,body],i)=>
+     <li key={title}><i>{i+1}</i><div><h3>{title}</h3><p>{body}</p></div></li>)}
+   </ol>
+  </section>
+
+  <section className="lp-band" id="dashboard">
+   <span className="lp-eyebrow">{t("لوحة تحكم ذكية للبيزنس","A smart dashboard for the business")}</span>
+   <h2>{t("كل اللي محتاجه لإدارة برنامج الولاء","Everything you need to run the programme")}</h2>
+   <div className="lp-features">
+    {[[t("تعديل وتصميم الكارت","Edit and design the card"),t("تغيير اللوجو، الألوان، عدد الختمات، ونوع المكافأة بضغطة زرار.","Change the logo, colours, stamp count and reward type with one tap."),t("تخصيص كامل 100%","100% your own")],
+      [t("تحميل الـ QR للطباعة","Download the QR for printing"),t("تحميل ملف QR عالي الجودة لطباعته على الكاشير، المنيو، أو الطاولات.","A high quality QR file to print for the counter, the menu or the tables."),t("جاهز للطباعة فوراً","Ready to print")],
+      [t("داتا كاملة لعملائك","Full data on your customers"),t("رؤية أسماء، أرقام موبايل، ومعدل تكرار زيارات كل زبون في مكان واحد.","Names, mobile numbers and how often each customer comes back, in one place."),t("أسماء وأرقام الزبائن","Names and numbers")],
+      [t("إشعارات الموقع (GPS)","Location notifications (GPS)"),t("أول ما العميل يقرب من محلك الكارت بيظهر تلقائياً على شاشة قفل موبايله ليفكّره بالزيارة.","When the customer comes near your shop the card shows on the lock screen and reminds them of the visit."),t("تنبيه القرب من المحل","Nearby reminder")],
+      [t("حملات إشعارات مباشرة","Direct notification campaigns"),t("إرسال العروض والخصومات مباشرة على شاشات قفل موبايل المشتركين.","Send offers and discounts straight to subscribers' lock screens."),t("Push Notifications","Push notifications")]].map(([title,body,tag])=>
+     <article className="lp-feature" key={title}><h3>{title}</h3><p>{body}</p><small>{tag}</small></article>)}
+   </div>
+  </section>
+
+  <section className="lp-band">
+   <h2>{t("ليه تستبدل الكروت الورقية المطبوعة؟","Why replace printed paper cards?")}</h2>
+   <div className="lp-compare">
+    <div className="lp-compare-good"><h3>{t("كروت "+platform+" الرقمية",platform+" digital cards")}</h3>
+     <ul><li>{t("الكارت دايماً في موبايل الزبون جوه الـ Wallet","The card is always in the customer's wallet")}</li><li>{t("بتجمع داتا وأرقام تليفونات الزبائن المشتركين","You collect data and phone numbers")}</li><li>{t("بتبعت إشعارات وعروض على شاشة الموبايل","You send notifications and offers to the phone")}</li></ul></div>
+    <div className="lp-compare-bad"><h3>{t("الكروت الورقية القديمة","Old paper cards")}</h3>
+     <ul><li>{t("الزبون بينساه في البيت أو بيضيعه بسهولة","Left at home or easily lost")}</li><li>{t("صفر داتا ومعلومات عن زبائنك","No data at all about your customers")}</li><li>{t("تكلفة طباعة شهرية متكررة بدون أي عائد","Repeated printing cost with nothing back")}</li></ul></div>
+   </div>
+  </section>
+
+  {plans.length>0&&<section className="lp-band" id="pricing">
+   <span className="lp-eyebrow">{t("الأسعار","Pricing")}</span>
+   <h2>{t("اختر الباقة المناسبة لعملك","Pick the plan that fits your business")}</h2>
+   <div className="lp-plans">{plans.map(plan=>
+    <article className={"lp-plan"+(plan.popular?" popular":"")} key={plan.id}>
+     {plan.popular&&<em>{t("الأكثر طلباً","Most popular")}</em>}
+     <h3>{plan.name}</h3>
+     <div className="lp-plan-price"><b dir="ltr">{plan.price}</b><small>{t("جنيه / شهر","EGP / month")}</small></div>
+     {plan.note&&<p>{plan.note}</p>}
+     <ul>{(plan.features||[]).map(line=><li key={line}>{line}</li>)}</ul>
+     <a className="lp-cta" href={"/signup?plan="+encodeURIComponent(plan.id)}>{t("اشترك الآن","Subscribe")}</a>
+    </article>)}
+   </div>
+  </section>}
+
+  <section className="lp-band" id="faq">
+   <span className="lp-eyebrow">{t("إجابات سريعة","Quick answers")}</span>
+   <h2>{t("الأسئلة الشائعة","Frequently asked")}</h2>
+   <div className="lp-faq">
+    {[[t("هل الزبون محتاج ينزل تطبيق؟","Does the customer need an app?"),t("لأ نهائياً، الكارت بينزل فوراً في Apple Wallet أو Google Wallet الموجودين أصلاً في أي هاتف.","No. The card lands straight into Apple Wallet or Google Wallet, both already on the phone.")],
+      [t("إزاي الكاشير بيختم للزبون؟","How does the cashier stamp?"),t("الكاشير بيكون معاه رابط ماسح الـ QR (موقع ويب بسيط يشتغل على أي جهاز وموبايل برقم سري PIN)، بيمسح كود كارت الزبون بكاميرا الجهاز والأختام بتزيد تلقائياً في لحظتها.","The cashier has a scanner link, a simple web page that works on any device with a PIN. It reads the customer's card code and the stamp lands at once.")],
+      [t("هل أقدر أجرب مجاناً؟","Can I try it free?"),t("نعم، بتعمل حساب وتصمم كارتك وتبدأ تجربتك مجاناً بدون الحاجة لأي كارت بنكي.","Yes. Create an account, design your card and start a free trial with no card needed.")]].map(([q,a])=>
+     <details key={q}><summary>{q}</summary><p>{a}</p></details>)}
+   </div>
+  </section>
+
+  <footer className="lp-foot">
+   <div><b>{platform}</b><small>{t("منصة كروت الولاء الرقمية · القاهرة، مصر","Digital loyalty cards · Cairo, Egypt")}</small></div>
+   <a className="lp-cta" href="/signup">{t("ابدأ مجاناً","Start free")}</a>
+  </footer>
+ </main>;
+}
+
+// The signup screen: its own page, four fields, nothing else, like the reference.
+function SignupPage({t,en,setEn,platform,onDone}){
+ const [form,F]=useState({businessName:"",phone:"",email:"",password:""});
  const [busy,BUSY]=useState(false);
  const [error,ERR]=useState("");
+ const [show,SHOW]=useState(false);
  const set=(k,v)=>F(current=>({...current,[k]:v}));
- async function call(body){
-  const r=await fetch("/api/loyalty",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
-  const v=await r.json().catch(()=>({}));
-  if(!r.ok){const err=Error(v.error||"network");err.detail=v.detail||"";throw err}
-  return v;
- }
  async function submit(event){
   event.preventDefault();ERR("");BUSY(true);
   try{
-   if(view==="signup"){
-    const made=await call({action:"businessSignup",businessName:form.businessName,phone:form.phone||"",email:form.email,password:form.password,slug:form.slug||form.businessName});
-    if(made&&made.programId){location.href="/app?wizard=1&program="+encodeURIComponent(made.programId);return}
-   }else{
-    const session=await call({action:"ownerLogin",email:form.email,password:form.password});
-    if(session&&session.programId){location.href="/app?program="+encodeURIComponent(session.programId);return}
-    onDone&&onDone();
-    location.reload();
-    return;
-   }
-  }catch(failure){
-   ERR(failure.message||"network");
-  }finally{BUSY(false)}
+   const r=await fetch("/api/loyalty",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"businessSignup",businessName:form.businessName,phone:form.phone,email:form.email,password:form.password})});
+   const v=await r.json().catch(()=>({}));
+   if(!r.ok)throw Error(v.error||"network");
+   if(v.programId){location.href="/app?program="+encodeURIComponent(v.programId);return}
+   onDone&&onDone();
+  }catch(failure){ERR(failure.message||"network")}
+  finally{BUSY(false)}
  }
- return <><main className="landing">
-  <section className="landing-hero">
-   <div className="landing-copy">
-    <span className="eyebrow">{t("كارت ولاء رقمي لمحلك","A digital loyalty card for your shop")}</span>
-    <h1>{t("كارت ولاء لمحلك، على تليفون عميلك","Your shop's loyalty card, on your customer's phone")}</h1>
-    <p>{t("اعمل حساب لمحلك في دقيقة، صمّم الكارت باسمك وألوانك، وخلّي عملاءك يجمعوا الأختام من غير ورق ولا تطبيق.","Create your shop's account in a minute, design the card in your own name and colours, and let customers collect stamps with no paper and no app.")}</p>
-    <div className="landing-actions">
-     <a className="primary" href="#join">{t("اعمل حساب لمحلك","Create your shop account")}</a>
-     <a className="ghost" href="#login" onClick={()=>V("login")}>{t("دخول المحلات","Business sign in")}</a>
-    </div>
-    <ul className="join-points landing-points">
-     <li>{t("كارت على Google Wallet من غير تطبيق","A card in Google Wallet, no app")}</li>
-     <li>{t("أختام ومكافآت وكوبونات وإحالات","Stamps, rewards, coupons and referrals")}</li>
-     <li>{t("كل محل ببياناته لوحده","Every business keeps its own data")}</li>
-    </ul>
-   </div>
-   <div className="landing-art" aria-hidden="true">
-    <div className="landing-card">
-     <div className="landing-card-top"><span className="landing-mark">{platform}</span></div>
-     <div className="landing-dots">{Array.from({length:6},(_,i)=><i key={i} className={i<4?"on":""}/>)}<b>✧</b></div>
-     <div className="landing-card-foot"><span>{t("المكافأة","Reward")}<b>{t("خدمة مجانية","A free service")}</b></span><span>{t("الأختام","Stamps")}<b dir="ltr">4 / 6</b></span></div>
-    </div>
-   </div>
-  </section>
-
-  <section className="landing-form" id="join">
-   <div className="landing-form-copy">
-    <span className="eyebrow">{view==="signup"?t("ابدأ من هنا","Start here"):t("دخول المحلات","Business sign in")}</span>
-    <h2>{view==="signup"?t("اعمل حساب لمحلك","Create your shop account"):t("ادخل على لوحة محلك","Open your dashboard")}</h2>
-    <p>{view==="signup"?t("الإيميل ده هو اللي هتدخل بيه على لوحة التحكم. مفيش رسالة تأكيد دلوقتي، الحساب بيفتح على طول.","This email is what you sign in with. There is no confirmation email yet, the account opens straight away."):t("نفس الإيميل وكلمة السر اللي عملت بيهم الحساب.","The same email and password you signed up with.")}</p>
-   </div>
-   <form className="join-form landing-signup" id="login" onSubmit={submit}>
-    {view==="signup"&&<label>{t("اسم المحل","Shop name")}<input value={form.businessName} maxLength={60} required onChange={e=>set("businessName",e.target.value)} placeholder={t("مثال: صالون النور","For example: Nour Salon")}/></label>}
-    {view==="signup"&&<label>{t("رقم الموبايل (واتساب)","Mobile (WhatsApp)")}<input dir="ltr" inputMode="tel" value={form.phone||""} maxLength={20} onChange={e=>set("phone",e.target.value)} placeholder="01xxxxxxxxx"/></label>}
-    <label>{t("الإيميل","Email")}<input type="email" dir="ltr" value={form.email} required autoComplete="email" onChange={e=>set("email",e.target.value)} placeholder="you@shop.com"/></label>
-    <label>{t("كلمة السر","Password")}<input type="password" dir="ltr" value={form.password} required autoComplete={view==="signup"?"new-password":"current-password"} onChange={e=>set("password",e.target.value)} placeholder={t("٨ أحرف على الأقل","At least 8 characters")}/></label>
-    {view==="signup"&&<label>{t("عنوان صفحتك (اختياري)","Your page address (optional)")}<input dir="ltr" value={form.slug} maxLength={40} onChange={e=>set("slug",e.target.value)} placeholder={t("اسم-المحل","my-shop")}/><small className="landing-hint">{t("هيبقى لينك محلك: /c/اسم-المحل. تقدر تغيّره بعدين من لوحة التحكم.","That becomes your shop link: /c/your-name. You can change it later from the dashboard.")}</small></label>}
-    {error&&<aside role="status">{MESSAGES[error]?.[+en]||error}</aside>}
-    <button className="primary" disabled={busy} type="submit">{busy?t("لحظة…","One moment…"):view==="signup"?t("إنشاء الحساب","Create the account"):t("دخول","Sign in")}</button>
-    <button className="link" type="button" onClick={()=>{ERR("");V(view==="signup"?"login":"signup")}}>{view==="signup"?t("عندي حساب بالفعل","I already have an account"):t("معنديش حساب، أعمل واحد","No account yet, create one")}</button>
+ return <main className="lp-auth">
+  <div className="lp-auth-top"><a className="lp-brand" href="/"><span className="lp-brand-mark">EF</span><span>{platform}</span></a><button type="button" className="lp-lang" onClick={()=>setEn(!en)}>{en?"العربية":"English"}</button></div>
+  <div className="lp-auth-card">
+   <h1>{t("إنشاء حساب جديد","Create a new account")}</h1>
+   <p>{t("أربع خانات بس، وبعدها تصمم كارتك على طول","Four fields only, then you design your card")}</p>
+   <form onSubmit={submit}>
+    <label>{t("اسم المحل","Shop name")}<span className="lp-input">{ICON.store}<input value={form.businessName} maxLength={60} required onChange={e=>set("businessName",e.target.value)} placeholder={t("مثال: بيتز كوفي","For example: Beetza Coffee")}/></span></label>
+    <label>{t("رقم الموبايل (واتساب)","Mobile (WhatsApp)")}<span className="lp-input">{ICON.phone}<input dir="ltr" inputMode="tel" value={form.phone} maxLength={20} onChange={e=>set("phone",e.target.value)} placeholder="01012345678"/></span></label>
+    <label>{t("البريد الإلكتروني","Email")}<span className="lp-input">{ICON.mail}<input type="email" dir="ltr" value={form.email} required autoComplete="email" onChange={e=>set("email",e.target.value)} placeholder="name@example.com"/></span></label>
+    <label>{t("كلمة المرور","Password")}<span className="lp-input">{ICON.lock}<input type={show?"text":"password"} dir="ltr" value={form.password} required autoComplete="new-password" onChange={e=>set("password",e.target.value)} placeholder="••••••••"/><button type="button" className="lp-eye" aria-label={t("إظهار كلمة المرور","Show password")} onClick={()=>SHOW(!show)}>{ICON.eye}</button></span><small>{t("٨ حروف أو أرقام على الأقل","At least 8 characters")}</small></label>
+    {error&&<aside role="status">{messages[error]?.[+en]||error}</aside>}
+    <button className="lp-cta full" type="submit" disabled={busy}>{busy?t("لحظة…","One moment…"):t("إنشاء الحساب","Create the account")}</button>
+    <p className="lp-terms">{t("بإنشاء الحساب أنت توافق على الشروط و الخصوصية","By creating the account you agree to the terms and privacy policy")}</p>
    </form>
-  </section>
+   <a className="lp-auth-alt" href="/login">{t("عندك حساب بالفعل؟ تسجيل الدخول","Already have an account? Sign in")}</a>
+  </div>
+ </main>;
+}
 
-  <section className="landing-steps">
-   {[[t("١","1"),t("اعمل حساب","Create an account"),t("اسم المحل وإيميل وكلمة سر. الكارت بيتعمل على طول.","Your shop name, an email and a password. The card exists immediately.")],
-     [t("٢","2"),t("صمّم الكارت","Design the card"),t("الاسم واللوجو والألوان وعدد الأختام والمكافأة. كله من لوحة واحدة.","Name, logo, colours, stamp count and reward, all from one dashboard.")],
-     [t("٣","3"),t("خلّي عملاءك يجمعوا","Let customers collect"),t("كل عميل بيعمل كارت لوحده من لينك محلك، والأختام بتتسجل عند الاستقبال.","Each customer makes their own card from your link, and stamps are recorded at the desk.")]].map(([num,title,body])=>
-    <article className="landing-step" key={title}><i>{num}</i><h3>{title}</h3><p>{body}</p></article>)}
-  </section>
-
-  <footer className="landing-foot"><span className="landing-mark">{platform}</span><small>{t("كروت ولاء للمحلات، من غير ورق.","Loyalty cards for shops, without paper.")}</small></footer>
- </main></>;
+// The sign-in screen, matching the reference: two fields, one button.
+function LoginPage({t,en,setEn,platform}){
+ const [form,F]=useState({email:"",password:""});
+ const [busy,BUSY]=useState(false);
+ const [error,ERR]=useState("");
+ const [show,SHOW]=useState(false);
+ const set=(k,v)=>F(current=>({...current,[k]:v}));
+ async function submit(event){
+  event.preventDefault();ERR("");BUSY(true);
+  try{
+   const r=await fetch("/api/loyalty",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"ownerLogin",email:form.email,password:form.password})});
+   const v=await r.json().catch(()=>({}));
+   if(!r.ok)throw Error(v.error||"network");
+   location.href=v.programId?"/app?program="+encodeURIComponent(v.programId):"/app";
+  }catch(failure){ERR(messages[failure.message]?.[+en]||failure.message||"network")}
+  finally{BUSY(false)}
+ }
+ return <main className="lp-auth">
+  <div className="lp-auth-top"><a className="lp-brand" href="/"><span className="lp-brand-mark">EF</span><span>{platform}</span></a><button type="button" className="lp-lang" onClick={()=>setEn(!en)}>{en?"العربية":"English"}</button></div>
+  <div className="lp-auth-card">
+   <h1>{t("تسجيل الدخول","Sign in")}</h1>
+   <p>{t("بإيميل المحل وكلمة السر","With your shop email and password")}</p>
+   <form onSubmit={submit}>
+    <label>{t("البريد الإلكتروني","Email")}<span className="lp-input">{ICON.mail}<input type="email" dir="ltr" value={form.email} required autoComplete="email" onChange={e=>set("email",e.target.value)} placeholder="name@example.com"/></span></label>
+    <label>{t("كلمة المرور","Password")}<span className="lp-input">{ICON.lock}<input type={show?"text":"password"} dir="ltr" value={form.password} required autoComplete="current-password" onChange={e=>set("password",e.target.value)} placeholder="••••••••"/><button type="button" className="lp-eye" aria-label={t("إظهار كلمة المرور","Show password")} onClick={()=>SHOW(!show)}>{ICON.eye}</button></span></label>
+    <a className="lp-forgot" href={"https://wa.me/201016649036"} target="_blank" rel="noreferrer">{t("نسيت كلمة المرور؟","Forgot your password?")}</a>
+    {error&&<aside role="status">{error}</aside>}
+    <button className="lp-cta full" type="submit" disabled={busy}>{busy?t("لحظة…","One moment…"):t("تسجيل الدخول","Sign in")}</button>
+   </form>
+   <a className="lp-auth-alt" href="/signup">{t("أنشئ حساب مجاناً","Create a free account")}</a>
+  </div>
+ </main>;
 }
 
 // The dashboard's own way in. One screen, one job: sign the business in.
@@ -216,7 +333,9 @@ useEffect(()=>{setMounted(true)},[]);
    const slug=(/^\/c\/([a-z0-9-]{1,40})/i.exec(location.pathname||"")||[])[1]||"";
    const app=/^\/app(\/|$)/i.test(location.pathname||"");
    const shop=data.programName||data.shopName||"";
-   document.title=slug?(shop||"EF Stamp")+" | كارت الولاء":app?("لوحة التحكم | "+(data.platform?.name||"EF Stamp")):(data.platform?.name||"EF Stamp")+" | كروت ولاء للمحلات";
+   const p=(location.pathname||"/").replace(/\/+$/,"");
+   const brand=data.platform?.name||"EF Stamp";
+   document.title=slug?(shop||"EF Stamp")+" | كارت الولاء":p==="/signup"?("إنشاء حساب جديد | "+brand):p==="/login"?("تسجيل الدخول | "+brand):app?("لوحة التحكم | "+brand):(brand+" | كروت ولاء للمحلات");
   }catch(e){}
  },[data.programName,data.shopName,data.platform]);
  const t=(a,b)=>en?b:a,m=data.member,goal=data.goal,count=m?.stamps||0;
@@ -327,7 +446,14 @@ useEffect(()=>{setMounted(true)},[]);
  // and hydration replaced it, which is what looked like "the old site".
  if(!mounted||!loaded)return <main className="boot"><span className="boot-mark">EF</span><p>{t("لحظة…","One moment…")}</p></main>;
  const onPlatformRoot=!tenant()&&!scanProgram&&!visitKey();
- if(loaded&&onPlatformRoot&&!data.staff&&!data.member&&mode!=="admin")return <><header className="landing-head"><span className="landing-brand"><span className="landing-brand-mark">EF</span>{data.platform?.name||"EF Stamp"}</span><a className="head-signin" href="/app">{t("دخول","Sign in")}</a><button className="lang" onClick={()=>{E(!en);localStorage.setItem("lang",en?"ar":"en")}}>{en?"العربية":"English"}</button></header><Landing t={t} en={en} platform={data.platform?.name||"EF Stamp"} onDone={()=>refresh().catch(()=>{})}/></>;
+ const setEn=v=>{E(v);try{localStorage.setItem("lang",v?"en":"ar")}catch{}};
+ const pagePath=(()=>{try{return (location.pathname||"/").replace(/\/+$/,"")||"/"}catch{return "/"}})();
+ if(loaded&&onPlatformRoot&&!data.staff&&!data.member&&mode!=="admin"){
+  const brand=data.platform?.name||"EF Stamp";
+  if(pagePath==="/signup")return <SignupPage t={t} en={en} setEn={setEn} platform={brand} onDone={()=>refresh().catch(()=>{})}/>;
+  if(pagePath==="/login")return <LoginPage t={t} en={en} setEn={setEn} platform={brand}/>;
+  return <Landing t={t} en={en} setEn={setEn} platform={brand}/>;
+ }
  // The customer page for a business (never the platform root): a focused join
  // screen, then the card. No marketing chrome in front of a customer.
  const tenantSlug=(()=>{try{return /^\/c\/([a-z0-9-]{1,40})/i.exec(location.pathname||"")?.[1]||""}catch{return ""}})();
@@ -653,4 +779,4 @@ function CardWizard({shopName,programId,onDone,busy}){
    </section>}
   </div>
  </div>;
-}
+  }
