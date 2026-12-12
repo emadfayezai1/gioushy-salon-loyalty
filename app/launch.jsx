@@ -3,7 +3,11 @@ import {useEffect,useState} from "react";
 
 export default function Launch({program,onBack,onGo}){
  const [origin,setOrigin]=useState("");
- const [staff,setStaff]=useState(null);
+ const [pinSet,setPinSet]=useState(false);
+ const [pin,setPin]=useState("");
+ const [editingPin,setEditingPin]=useState(false);
+ const [pinNote,setPinNote]=useState("");
+ const [savingPin,setSavingPin]=useState(false);
  const [copied,setCopied]=useState("");
 
  useEffect(()=>{setOrigin(window.location.origin)},[]);
@@ -12,13 +16,24 @@ export default function Launch({program,onBack,onGo}){
   let alive=true;
   (async()=>{
    try{
-    const response=await fetch("/api/loyalty",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"staffList",programId:program?.id})});
+    const response=await fetch("/api/loyalty",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"deskPinState",programId:program?.id})});
     const body=await response.json();
-    if(response.ok&&alive)setStaff(body.staff||[]);
+    if(response.ok&&alive)setPinSet(Boolean(body.set));
    }catch{}
   })();
   return ()=>{alive=false};
  },[program?.id]);
+
+ async function savePin(){
+  setSavingPin(true);setPinNote("");
+  try{
+   const response=await fetch("/api/loyalty",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"deskPinSave",programId:program?.id,pin})});
+   const body=await response.json();
+   if(!response.ok)throw Error(body.error||"network");
+   setPinSet(true);setEditingPin(false);setPin("");setPinNote("الرمز اتحفظ. الموظف بيكتبه لما يفتح الماسح.");
+  }catch(failure){setPinNote(failure.message==="details"?"الرمز لازم 4 أرقام على الأقل.":"ماحصلش حفظ الرمز.")}
+  finally{setSavingPin(false)}
+ }
 
  const shop=program?.shopName||program?.programName||"المحل";
  const slug=program?.slug||program?.id||"";
@@ -48,10 +63,16 @@ export default function Launch({program,onBack,onGo}){
    <article className="ln-card">
     <div className="ln-card-head"><span className="ln-letter">أ</span><h3>رمز الكاشير (PIN)</h3></div>
     <p>4 أرقام على الأقل. الموظف بيكتبه مرة واحدة لما يفتح الماسح.</p>
-    <div className="ln-actions">
-     <button type="button" className="ln-btn" onClick={()=>onGo&&onGo("staff")}>{Array.isArray(staff)&&staff.length?"إدارة الموظفين":"اعمل رمز للموظفين"}</button>
-     <span className="ln-state">{Array.isArray(staff)&&staff.length?staff.length+" موظف متسجل":"لسه مفيش موظفين"}</span>
-    </div>
+    {pinSet&&!editingPin
+     ? <div className="ln-actions">
+        <span className="ln-state on">الرمز متظبط</span>
+        <button type="button" className="ln-btn ghost" onClick={()=>{setEditingPin(true);setPinNote("")}}>تغيير الرمز</button>
+       </div>
+     : <div className="ln-pin">
+        <input value={pin} onChange={event=>setPin(event.target.value.replace(/\D/g,"").slice(0,6))} dir="ltr" inputMode="numeric" placeholder="••••" aria-label="رمز الكاشير"/>
+        <button type="button" className="ln-btn" disabled={savingPin||pin.length<4} onClick={savePin}>{savingPin?"بيحفظ…":"حفظ"}</button>
+       </div>}
+    {pinNote&&<small className={pinNote.includes("اتحفظ")?"ln-state on":"ln-state"}>{pinNote}</small>}
    </article>
 
    <article className="ln-card">
