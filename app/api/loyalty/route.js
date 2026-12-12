@@ -317,7 +317,7 @@ export async function POST(req){
    return fail(result.error,result.error==="auth"?403:400);
   }
   pinAttempts.delete(attemptKey);
-  return json({ok:true,staffName:result.staff.name,staffRole:result.staff.role},200,session(PIN_COOKIE,result.token,28800));
+  return json({ok:true,programId:program.id,staffName:result.staff.name,staffRole:result.staff.role},200,session(PIN_COOKIE,result.token,28800));
  }
  if(b.action==="staffPinLogout")return json({ok:true},200,session(PIN_COOKIE,"",0));
  if(b.action==="deskPinState"){
@@ -916,4 +916,4 @@ export async function POST(req){
   return json({notice:"redeemed",record,walletSynced});
  }
  return fail("details");
-     }
+}
