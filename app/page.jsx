@@ -223,6 +223,7 @@ function LoginPage({t,en,setEn,platform}){
 // The dashboard's own way in. One screen, one job: sign the business in.
 function AppAuth({t,en,platform,staffOpen,setStaffOpen}){
  const [form,F]=useState({email:"",password:"",key:"",pin:""});
+ const [pinScreen,setPinScreen]=useState(false);
  const [busy,BUSY]=useState(false);
  const [error,ERR]=useState("");
  const set=(k,v)=>F(current=>({...current,[k]:v}));
@@ -237,7 +238,7 @@ function AppAuth({t,en,platform,staffOpen,setStaffOpen}){
   }catch(failure){ERR(MESSAGES[failure.message]?.[+en]||failure.message||"network")}
   finally{BUSY(false)}
  }
- if(mode==="pin")return <div className="app-auth">
+ if(pinScreen)return <div className="app-auth">
   <div className="app-auth-card">
    <div className="app-auth-brand"><span className="landing-brand-mark">EF</span><span>{platform}</span></div>
    <h1>{t("دخول الموظفين","Staff sign in")}</h1>
@@ -247,7 +248,7 @@ function AppAuth({t,en,platform,staffOpen,setStaffOpen}){
     {error&&<aside role="status">{error}</aside>}
     <button className="primary" type="submit" disabled={busy||form.pin.trim().length<4}>{busy?t("لحظة…","One moment…"):t("دخول بالرقم السري","Sign in with PIN")}</button>
    </form>
-   <button className="link" type="button" onClick={()=>{ERR("");switchMode("admin")}}>{t("رجوع لدخول صاحب المحل","Back to the shop sign-in")}</button>
+   <button className="link" type="button" onClick={()=>{ERR("");setPinScreen(false)}}>{t("رجوع لدخول صاحب المحل","Back to the shop sign-in")}</button>
   </div>
  </div>;
  return <div className="app-auth">
@@ -261,7 +262,7 @@ function AppAuth({t,en,platform,staffOpen,setStaffOpen}){
     {error&&<aside role="status">{error}</aside>}
     <button className="primary" type="submit" disabled={busy}>{busy?t("لحظة…","One moment…"):t("دخول","Sign in")}</button>
    </form>
-   <button className="app-auth-more" type="button" onClick={()=>{ERR("");switchMode("pin")}}>{t("دخول الموظفين","Staff sign in")}</button>
+   <button className="app-auth-more" type="button" onClick={()=>{ERR("");setPinScreen(true)}}>{t("دخول الموظفين","Staff sign in")}</button>
    {staffOpen&&<div className="app-auth-staff">
     <form onSubmit={event=>{event.preventDefault();send({action:"staffPin",pin:form.pin})}}>
      <label>{t("الرقم السري بتاعك","Your PIN")}<input dir="ltr" inputMode="numeric" maxLength={6} type="password" value={form.pin} onChange={e=>set("pin",e.target.value)} placeholder="••••"/></label>
@@ -930,4 +931,4 @@ function CardWizard({shopName,programId,onDone,busy}){
    </section>}
   </div>
  </div>;
-   }
+     }
