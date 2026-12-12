@@ -185,6 +185,12 @@ export default function Console(){
         <button type="button" onClick={()=>placeAction(place,"extend",30)}>تمديد ٣٠ يوم</button>
         <button type="button" className="ghost" onClick={()=>placeAction(place,"trial",7)}>رجوع للتجربة</button>
         <button type="button" className="danger" onClick={()=>placeAction(place,"stop")}>إيقاف</button>
+        <button type="button" className="danger" onClick={async()=>{
+         if(!window.confirm("حذف "+place.shopName+" وكل عملائه؟"))return;
+         setNote("");
+         try{await post({action:"consolePlaceDelete",id:place.id});setNote("اتحذف "+place.shopName+".");await loadAll()}
+         catch{setNote("ماحصلش الحذف.")}
+        }}>حذف</button>
        </div>
       </article>)}
     </div>}
