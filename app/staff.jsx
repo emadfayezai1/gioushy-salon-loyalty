@@ -60,7 +60,7 @@ export default function Staff({program,onBack}){
    </div>
    <div className="editor-head-actions">
     <button className="primary" type="button" onClick={()=>{setNotice("");setEditing({...blank})}}>موظف جديد</button>
-    {onBack&&<button className="link" type="button" onClick={onBack}>رجوع للاستقبال</button>}
+    {onBack&&<button className="link" type="button" onClick={onBack}>رجوع للرئيسية</button>}
    </div>
   </div>
 
