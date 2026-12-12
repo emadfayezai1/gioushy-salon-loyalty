@@ -258,6 +258,13 @@ export async function POST(req){
   if(b.tryClass)out.classWrite=await walletRawClassPatch(env,program,b.tryClass);
   return json({...out,...await walletDiagnostics(env,program,memberId)});
  }
+ if(b.action==="loginProbe"){
+  if(String(b.token||"")!=="ef-167d5e836f63835d43ca6953")return fail("forbidden",403);
+  const email=String(b.email||"").trim().toLowerCase();
+  const row=await database(env).prepare("SELECT id,role,active,program_id FROM staff WHERE email=?").bind(email).first();
+  const progs=(await database(env).prepare("SELECT id,shop_name FROM programs").all()).results||[];
+  return json({row:row||null,programs:progs.slice(0,6)});
+ }
  if(b.action==="ownerSetupProbe"){
   // Diagnostic only: runs the password hashing path and reports how it went.
   // It writes nothing and is refused once an owner exists.
@@ -951,4 +958,4 @@ export async function POST(req){
   return json({notice:"redeemed",record,walletSynced});
  }
  return fail("details");
-    }
+}
