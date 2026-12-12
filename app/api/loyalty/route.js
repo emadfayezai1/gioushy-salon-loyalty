@@ -160,12 +160,15 @@ async function rewardInviter(env,program,policy,inviterId){
 
 export async function GET(req){
  const url=new URL(req.url);
+ // A business logo is fetched by Google and Apple for the pass, so it is served
+ // before any session work and keyed by the program id in the URL itself.
+ const logoId=url.searchParams.get("logo");
+ if(logoId)return imageResponse(await readImage(env,String(logoId).toLowerCase().slice(0,40)));
  const scanKey=url.searchParams.get("scan");
  const program=scanKey
   ? await resolveProgramByTableKey(env,scanKey)
   : await resolveProgram(env,url.searchParams.get("program"));
  if(!program)return json({error:"notFound"},404);
- if(url.searchParams.has("logo"))return imageResponse(await readImage(env,program.id));
  const report=url.searchParams.get("export");
  if(report!==null){
   if(!(await manager(req,program)))return json({},403);
