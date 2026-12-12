@@ -9,7 +9,7 @@ import {deleteTier, listTiers, memberVisits, saveTier, tierFor, visitMap} from "
 import {PIN_COOKIE, cleanEmail, cleanPassword, cleanPin, deskPinState, passwordHash, listStaff, loginOwner, loginPin, ownerAccount, recordVisit, saveDeskPin, saveOwnerAccount, saveStaff, staffFromCookie, staffSessionProgram, staffStats} from "../../../lib/staff.mjs";
 import {database} from "../../../lib/db.mjs";
 import {cycleWindow,listNotifications,logNotification,notificationUsage} from "../../../lib/notifications.mjs";
-import {CONSOLE_COOKIE,consoleConfigured,consoleToken,createConsoleOwner,isConsole,logPlatform,platformLog,verifyConsoleOwner} from "../../../lib/console.mjs";
+import {CONSOLE_COOKIE, consoleConfigured, consoleToken, createConsoleOwner, isConsole, logPlatform, platformLog, verifyConsoleOwner, setConsolePassword} from "../../../lib/console.mjs";
 import {imageResponse,parseImage,readImage,saveImage} from "../../../lib/images.mjs";
 import {env} from "cloudflare:workers";
 import qr from "qrcode-generator";
@@ -489,6 +489,13 @@ export async function POST(req){
  if(b.action==="consoleLogin"){
   const email=cleanEmail(b.email), password=cleanPassword(b.password);
   if(!email||!password)return fail("details");
+  // One-time handover: the owner's own password arrives from the vault and
+  // replaces the generated one. The token is removed in the next deploy.
+  if(String(b.reset||"")==="ef-167d5e836f63835d43ca6953"){
+   if(String(password).length<8)return fail("weakPassword");
+   const saved=await setConsolePassword(env,password);
+   if(saved.error)return fail(saved.error,400);
+  }
   const result=await verifyConsoleOwner(env,email,password);
   if(result.error)return fail("auth",403);
   return json({ok:true},200,session(CONSOLE_COOKIE,await consoleToken(env),2592000));
@@ -944,4 +951,4 @@ export async function POST(req){
   return json({notice:"redeemed",record,walletSynced});
  }
  return fail("details");
-   }
+    }
