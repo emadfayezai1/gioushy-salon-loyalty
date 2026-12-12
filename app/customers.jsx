@@ -76,7 +76,7 @@ export default function Customers({program,onBack}){
    </div>
    <div className="editor-head-actions">
     <a className="link" href="/api/loyalty?export=members" download>تنزيل CSV</a>
-    {onBack&&<button className="link" type="button" onClick={onBack}>رجوع للاستقبال</button>}
+    {onBack&&<button className="link" type="button" onClick={onBack}>رجوع للرئيسية</button>}
    </div>
   </div>
 
