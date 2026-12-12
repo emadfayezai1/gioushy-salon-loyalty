@@ -980,7 +980,7 @@ main:has(.editor) .customer-row{border-radius:16px;box-shadow:var(--shadow-1)}
 .dh-trial{background:#fff;border:1px solid #f5d9c6;border-radius:16px;padding:16px}
 .dh-trial h2{font-size:15.5px;margin:0 0 6px}
 .dh-trial p{margin:0 0 12px;font-size:13px;color:#6b655c;line-height:1.8}
-.dh-trial-btn{display:block;text-align:center;background:#6b2fd6;color:#fff;text-decoration:none;font-weight:800;border-radius:12px;padding:13px;font-size:14px}
+.dh-trial-btn{display:block;text-align:center;background:#e8720c;color:#fff;text-decoration:none;font-weight:800;border-radius:12px;padding:13px;font-size:14px}
 .dh-launch{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px}
 .dh-launch-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .dh-launch-head h2{font-size:15.5px;margin:0 0 4px}
@@ -1319,3 +1319,14 @@ main:has(.editor) .customer-row{border-radius:16px;box-shadow:var(--shadow-1)}
 .dh-trial.paid{background:#eef7f1;border-color:#cfe9db}
 .dh-trial.paid h2{color:#1f6b47}
 .hm-action span svg,.hm-card-mark svg,.hm-fig span svg,.hm-op span svg,.hm-eye svg{display:block}
+
+/* Home: plain sections, framed cards; the video tile and the figures. */
+.app-screen .dh>section:not(.dh-trial):not(.dh-launch){background:none;border:0;border-radius:0;padding:0;box-shadow:none}
+.hm-greet{margin:6px 0 4px}
+.hm-video{display:flex;align-items:center;gap:12px;background:#fff9f3;border:1px solid #ecdfcd;border-radius:14px;padding:12px;margin-top:12px}
+.hm-video-play{display:grid;place-items:center;width:38px;height:38px;border-radius:10px;background:#e8720c;color:#fff;flex:0 0 38px}
+.hm-video>div{flex:1;min-width:0}
+.hm-video strong{display:block;font-size:13.5px;color:#241f1a}
+.hm-video p{margin:2px 0 0;font-size:12px;color:#8a7f70;line-height:1.6}
+.hm-video-soon{font-size:11px;color:#e8720c;white-space:nowrap}
+.hm-fig{min-height:104px;justify-content:space-between}
