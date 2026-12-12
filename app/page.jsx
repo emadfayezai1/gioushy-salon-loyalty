@@ -512,7 +512,11 @@ useEffect(()=>{setMounted(true)},[]);
   const r=await fetch("/api/loyalty"+query,{cache:"no-store"});
   if(r.status===404){GONE(true);throw Error("notFound")}
   if(!r.ok)throw Error("network");
-  let d=await r.json();D(d);L(true);
+  let d=await r.json();
+  // The session belongs to another business: go there instead of asking the
+  // person to sign in a second time.
+  if(d.redirectProgram&&d.redirectProgram!==slug){location.replace("/app?program="+encodeURIComponent(d.redirectProgram));return d}
+  D(d);L(true);
   // A scanned table QR lands on the platform page, so remember which business
   // that key belongs to and use it for everything the visitor does next.
   if(!slug&&visit)setScanProgram(d.programId||"");
@@ -935,4 +939,4 @@ function CardWizard({shopName,programId,onDone,busy}){
    </section>}
   </div>
  </div>;
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          }
+     }
