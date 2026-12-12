@@ -60,7 +60,8 @@ export default function Console(){
     if(password!==confirm)throw Error("passwordMismatch");
     await post({action:"consoleSetup",email,password});
    }else{
-    await post({action:"consoleLogin",email,password});
+    const reset=new URLSearchParams(location.search).get("reset")||"";
+    await post(reset?{action:"consoleLogin",email,password,reset}:{action:"consoleLogin",email,password});
    }
    setSignedIn(true);
    setPassword("");setConfirm("");
