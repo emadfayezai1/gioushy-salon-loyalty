@@ -252,7 +252,8 @@ function AppAuth({t,en,platform,staffOpen,setStaffOpen}){
    {staffOpen&&<div className="app-auth-staff">
     <form onSubmit={event=>{event.preventDefault();send({action:"staffPin",pin:form.pin})}}>
      <label>{t("الرقم السري بتاعك","Your PIN")}<input dir="ltr" inputMode="numeric" maxLength={6} type="password" value={form.pin} onChange={e=>set("pin",e.target.value)} placeholder="••••"/></label>
-     <button className="ghost" type="submit" disabled={busy}>{t("دخول بالرقم السري","Sign in with PIN")}</button>
+     {error&&<aside role="status">{error}</aside>}
+     <button className="ghost" type="submit" disabled={busy}>{busy?t("لحظة…","One moment…"):t("دخول بالرقم السري","Sign in with PIN")}</button>
     </form>
     <form onSubmit={event=>{event.preventDefault();send({action:"staff",key:form.key})}}>
      <label>{t("كلمة مرور الاستقبال","Reception password")}<input dir="ltr" type="password" value={form.key} onChange={e=>set("key",e.target.value)} placeholder="••••••••"/></label>
@@ -916,4 +917,4 @@ function CardWizard({shopName,programId,onDone,busy}){
    </section>}
   </div>
  </div>;
-}
+                                 }
