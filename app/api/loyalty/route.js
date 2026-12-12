@@ -380,6 +380,52 @@ export async function POST(req){
   await db.prepare("UPDATE members SET name=?, phone=? WHERE id=? AND program_id=?").bind(name,phone,card.id,program.id).run();
   return json({ok:true});
  }
+ if(b.action==="analytics"){
+  if(!(await manager(req,program)))return fail("forbidden",403);
+  const policy=policyFromProgram(program);
+  const range=[7,30,90,365,0].includes(Number(b.range))?Number(b.range):30;
+  const since=range>0?now-range*86400000:0;
+  const goal=policy.goal;
+  const totals=await db.prepare("SELECT COUNT(*) AS total,SUM(CASE WHEN stamps>=? THEN 1 ELSE 0 END) AS reward FROM members WHERE program_id=?").bind(goal,program.id).first();
+  const inRange=await db.prepare("SELECT COUNT(*) AS visits,COUNT(DISTINCT member) AS active FROM visits WHERE program_id=? AND kind='visit' AND time>=?").bind(program.id,since).first();
+  // One row per member who ever visited: first visit, last visit and how many.
+  const perMember=await db.prepare("SELECT member,MIN(time) AS first,MAX(time) AS lastVisit,COUNT(*) AS visits FROM visits WHERE program_id=? AND kind='visit' GROUP BY member").bind(program.id).all();
+  const names=await db.prepare("SELECT id,name FROM members WHERE program_id=?").bind(program.id).all();
+  const nameOf={};
+  (names.results||[]).forEach(row=>{nameOf[row.id]=row.name||""});
+  let newcomers=0,returning=0,repeaters=0,bands=[0,0,0],top=[];
+  const day=86400000;
+  (perMember.results||[]).forEach(row=>{
+   const lastVisit=Number(row.lastVisit)||0;
+   const firstVisit=Number(row.first)||0;
+   const visits=Number(row.visits)||0;
+   if(firstVisit>=since)newcomers++; else returning++;
+   if(visits>=2)repeaters++;
+   const idle=Math.floor((now-lastVisit)/day);
+   if(idle>=30)bands[2]++; else if(idle>=14)bands[1]++; else if(idle>=7)bands[0]++;
+   top.push({id:row.member,name:nameOf[row.member]||"",visits});
+  });
+  top.sort((a,b)=>b.visits-a.visits);
+  // Visits per day across the selected range, newest last, capped at 90 points.
+  const seriesRows=await db.prepare("SELECT time FROM visits WHERE program_id=? AND kind='visit' AND time>=? ORDER BY time").bind(program.id,since).all();
+  const buckets={};
+  (seriesRows.results||[]).forEach(row=>{const d=new Date(Number(row.time)).toISOString().slice(0,10);buckets[d]=(buckets[d]||0)+1});
+  const days=Object.keys(buckets).sort();
+  const series=days.map(d=>({day:d,visits:buckets[d]}));
+  const busiest=series.slice().sort((a,b)=>b.visits-a.visits)[0]||null;
+  const spanDays=range>0?range:(days.length||1);
+  const avgPerDay=Number(inRange.visits||0)/Math.max(1,spanDays);
+  const activeMembers=Number(inRange.active||0);
+  return json({
+   range,
+   totals:{members:Number(totals.total||0),rewardReady:Number(totals.reward||0)},
+   loyalty:{newcomers,returning,active:activeMembers,repeaters,repeatRate:activeMembers?Math.round(repeaters*100/activeMembers):0},
+   visits:{inRange:Number(inRange.visits||0),avgPerDay:Math.round(avgPerDay*10)/10,busiestDay:busiest?busiest.day:"",busiestCount:busiest?busiest.visits:0,series},
+   idle:{early:bands[0],mid:bands[1],gone:bands[2]},
+   top:top.slice(0,5),
+   goal
+  });
+ }
  if(b.action==="register"){
   const name=String(b.name||"").trim(), phone=String(b.phone||"").replace(/[\s()-]/g,"").replace(/^\+20/,"0").replace(/^0020/,"0");
   // A business's public card page (its printed QR / shared link) is a valid
