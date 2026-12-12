@@ -62,11 +62,11 @@ function Landing({t,en,setEn,platform}){
    <div className="lp-demo" id="demo">
     <span className="lp-demo-cap">{t("ده الشكل عند العميل بالـ Wallet","This is how it looks in the customer's wallet")}</span>
     <div className="lp-pass">
-     <div className="lp-pass-top"><span className="lp-pass-logo">C</span><b>Coffee &amp; Co.</b><span className="lp-pass-badge">{t("المكافأة","REWARD")}<i>CARD</i></span></div>
-     <div className="lp-pass-mid"><small>{t("الاسم","NAME")}</small><b>Sara Ahmed</b><span className="lp-pass-scan">{t("امسح للختم","SCAN TO STAMP")}</span></div>
+     <div className="lp-pass-top"><span className="lp-pass-logo">C</span><b>بيتزا كوفي</b><span className="lp-pass-badge">{t("المكافأة","REWARD")}<i>CARD</i></span></div>
+     <div className="lp-pass-mid"><small>{t("الاسم","NAME")}</small><b>سارة أحمد</b><span className="lp-pass-scan">{t("امسح للختم","امسح للختم")}</span></div>
      <div className="lp-pass-stamps">{Array.from({length:5},(_,i)=><i key={i} className={i<stamps?"on":""}/>)}</div>
      <div className="lp-pass-foot">
-      <span><small>{t("المكافأة","REWARD")}</small><b>Buy 5 coffees, get 1 free</b></span>
+      <span><small>{t("المكافأة","REWARD")}</small><b>اشترِ ٥ وخد ١ مجاناً</b></span>
       <span><small>{t("الأختام","STAMPS")}</small><b dir="ltr">{stamps} / 5</b></span>
      </div>
     </div>
@@ -260,6 +260,91 @@ function AppAuth({t,en,platform,staffOpen,setStaffOpen}){
  </div>;
 }
 
+// The dashboard home, transferred from the reference: the trial banner, the
+// launch checklist, the shop header with the two codes, the card tile and the
+// analytics row. Numbers come from the account, never invented.
+function DashHome({t,en,data,onGo}){
+ const [customers,setCustomers]=useState(null);
+ useEffect(()=>{
+  let live=true;
+  (async()=>{
+   try{
+    const r=await fetch("/api/loyalty",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"customers",programId:data.programId})});
+    const v=await r.json();
+    if(live&&Array.isArray(v.customers))setCustomers(v.customers.length);
+   }catch{}
+  })();
+  return ()=>{live=false};
+ },[data.programId]);
+ const program=data.program||{};
+ const active=data.subscriptionState==="active";
+ const shop=data.shopName||data.programName||t("محلك","Your shop");
+ const checks=[
+  {key:"card",label:t("الكارت","Card"),done:Boolean(program.shopName||data.shopName)},
+  {key:"trial",label:t("التجربة","Trial"),done:active},
+  {key:"video",label:t("الفيديو","Video"),done:false},
+  {key:"pin",label:"PIN",done:data.staffRole==="owner"},
+  {key:"first",label:t("أول زبون","First customer"),done:customers>0}
+ ];
+ const doneCount=checks.filter(c=>c.done).length;
+ return <div className="dh">
+  <header className="dh-top">
+   <span className="dh-avatar">{String(shop).trim().charAt(0)}</span>
+   <div><b>{shop}</b><small>{t("حسابك","Your account")}</small></div>
+  </header>
+
+  {!active&&<section className="dh-trial">
+   <h2>{t("الوضع التجريبي المجاني","Free trial")}</h2>
+   <p>{t("جرّب كل المزايا مجاناً لمدة ٧ أيام، بدون حد للعملاء وبدون كارت بنكي.","Try every feature free for 7 days, with no customer limit and no bank card.")}</p>
+   <a className="dh-trial-btn" href={"https://wa.me/201016649036?text="+encodeURIComponent(t("عايز أفعّل اشتراك "+shop,"I want to activate the subscription for "+shop))} target="_blank" rel="noreferrer">{t("ابدأ تجربتك المجانية (٧ أيام)","Start your free trial (7 days)")}</a>
+  </section>}
+
+  <section className="dh-launch">
+   <div className="dh-launch-head">
+    <div><h2>{t("إطلاق برنامج الولاء","Launch your programme")}</h2><p>{t("الجاية: اتفرج على كارتك بيشتغل إزاي","Next: watch how your card works")}</p></div>
+    <span className="dh-ring">{doneCount}/{checks.length}</span>
+   </div>
+   <div className="dh-checks">{checks.map(c=><span key={c.key} className={c.done?"on":""}>{c.done?"✓":"○"} {c.label}</span>)}</div>
+   <button type="button" className="dh-video" onClick={()=>onGo("admin")}>
+    <i>▶</i><span>{t("اتفرج على الكارت وهو بيشتغل، وانت بتختم أول زبون.","Watch the card work while you stamp your first customer.")}</span><b>{t("اتفرج (دقيقة)","Watch (a minute)")}</b>
+   </button>
+  </section>
+
+  <section className="dh-hello">
+   <small>{t("أهلاً بيك","Welcome")}</small>
+   <h1>{shop}</h1>
+   <div className="dh-codes">
+    <button type="button" onClick={()=>onGo("admin")}>{t("QR التسجيل","Registration QR")}</button>
+    <button type="button" onClick={()=>onGo("admin")}>{t("دخول الكاشير","Cashier sign in")}</button>
+   </div>
+  </section>
+
+  <section className="dh-cards">
+   <div className="dh-sec-head"><h2>{t("كارت الولاء","Loyalty card")}</h2></div>
+   <article className="dh-card">
+    <div className="dh-card-art"><span>{(data.programName||shop).slice(0,1)}</span></div>
+    <div className="dh-card-body">
+     <b>{data.programName||shop}</b>
+     <small>{program.rewardText||t("خدمة مجانية","A free service")} · {program.goal||5} {t("أختام","stamps")}</small>
+     <div className="dh-card-actions">
+      <button type="button" className="dh-primary" onClick={()=>onGo("settings")}>{t("تعديل الكارت","Edit the card")}</button>
+      <button type="button" className="dh-ghost" onClick={()=>onGo("admin")}>{t("QR ورابط","QR and link")}</button>
+     </div>
+    </div>
+   </article>
+  </section>
+
+  <section className="dh-analytics">
+   <div className="dh-sec-head"><h2>{t("التحليلات","Analytics")}</h2><button type="button" className="dh-more" onClick={()=>onGo("customers")}>{t("عرض الكل","See all")}</button></div>
+   <div className="dh-kpis">
+    <div><small>{t("إجمالي العملاء","Total customers")}</small><b>{customers===null?"—":customers}</b></div>
+    <div><small>{t("الكارت","The card")}</small><b dir="ltr">{program.goal||5}</b></div>
+   </div>
+   {customers===0&&<p className="dh-empty">{t("لسه مفيش عملاء. اطبع كود التسجيل وحطه على الكاشير.","No customers yet. Print the registration code and put it on the counter.")}</p>}
+  </section>
+ </div>;
+}
+
 // The dashboard home: the business's own setup, in the order it happens.
 // Company details, then the card, then the design, then the code customers
 // scan, then the customers themselves.
@@ -437,6 +522,7 @@ useEffect(()=>{setMounted(true)},[]);
  const onApp=isApp();
  const shellNav=data.staff?<nav className="shell-nav">
   
+  {onApp&&<button type="button" className={"shell-tab"+(mode==="home"?" active":"")} onClick={()=>M("home")}>{t("الرئيسية","Home")}</button>}
   {[["admin","الاستقبال"],["settings","تعديل الكارت"],["customers","العملاء"],["messages","الرسايل"],["staff","الموظفين"],["account","الحساب"]].map(([key,label])=>
    <button key={key} type="button" className={"shell-tab"+(mode===key?" active":"")} disabled={key!=="admin"&&key!=="settings"&&data.staffRole!=="owner"} onClick={()=>M(key)}>{label}</button>)}
  </nav>:null;
@@ -525,7 +611,8 @@ useEffect(()=>{setMounted(true)},[]);
  if(wizardOn)return <CardWizard shopName={data.program?.shopName||data.programName} busy={busy}
   programId={data.programId}
   onDone={async v=>{await post({action:"editorSave",programId:data.programId,patch:v});await refresh();}} />;
- if(onApp&&data.staff&&(mode==="home"||mode==="card"))return <CardSettings program={data.program} programs={data.programs} onSaved={refresh} onBack={()=>M("admin")} onNotify={()=>M("admin")}/>;
+ if(onApp&&data.staff&&mode==="home")return <DashHome t={t} en={en} data={data} onGo={key=>M(key)}/>;
+ if(onApp&&data.staff&&mode==="card")return <CardSettings program={data.program} programs={data.programs} onSaved={refresh} onBack={()=>M("home")} onNotify={()=>M("admin")}/>;
  return <>{!onApp&&<header>{(data.logoUrl||data.wideLogoUrl)?<img src={data.logoUrl||data.wideLogoUrl} alt={data.shopName||"Loyalty card"}/>:<span className="brand-fallback">{data.programName||data.shopName||""}</span>}<button className="lang" onClick={()=>{E(!en);localStorage.setItem("lang",en?"ar":"en")}}>{en?"العربية":"English"}</button></header>}<main>
  {mode==="settings"||mode==="customers"||mode==="messages"||mode==="staff"||mode==="account"?null:mode!=="admin"?<><nav className="site-nav" aria-label="أقسام الصفحة"><a className="nav-brand" href="#top">{String(data.programName||data.shopName||"").toUpperCase()}{data.programId==="gioushy"&&<small>BEAUTY SALON</small>}</a><div className="nav-links"><a href="#join">{t("اعمل كارتك","Get your card")}</a><a href="#how">{t("إزاي بيشتغل","How it works")}</a><a href="#features">{t("المميزات","Features")}</a><a href="#compare">{t("ليه رقمي","Why digital")}</a><a href="#faq">{t("الأسئلة","FAQ")}</a></div><a className="nav-cta" href="/app">{t("دخول","Sign in")}</a></nav><section className="hero" id="top"><div className="hero-copy"><span className="eyebrow">{t("كارت ولاء رقمي","A digital loyalty card")}</span><h1>{t("كارتك في تليفونك، والأختام بتتجمّع لوحدها","Your card lives in your phone")}</h1><p className="lede">{t("من غير كارت ورق. تمسح كود الترابيزة عند الاستقبال، الختم بيتسجل على كارتك، ولما تكمّل بتاخد مكافأتك.","No paper card. Scan the table code at reception, your stamp is recorded, and your reward is waiting when the card is full.")}</p><div className="hero-cta"><a className="primary" href={m?"#balance":"#join"}>{m?t("شوف رصيدك","See your balance"):t("افتح كارتك","Get your card")}</a>{data.googleWallet&&<a className="ghost" href="/api/google-wallet">{t("إضافة إلى Google Wallet","Add to Google Wallet")}</a>}</div><small className="hero-note">{t("بيشتغل على Google Wallet، ومن غير ما تنزّل أي تطبيق.","Works with Google Wallet. No app to download.")}</small></div><div className="hero-art"><div className="phone-frame"><div className="phone-notch"></div><div className="membership" style={{background:data.color||"#2A2823",color:data.textColor||"#FFF5E2"}}><svg className="wave" viewBox="0 0 500 220" preserveAspectRatio="none" aria-hidden="true">{Array.from({length:38},(_,i)=><path key={i} d={'M '+(165+i*3)+' -20 C '+(400+i*1.7)+' 100 '+(160+i*3)+' 150 '+(370+i*4)+' 245'}/>)}</svg><div className="mc-top"><div className="mc-brand">{String(data.programName||data.shopName||"").toUpperCase()}{data.programId==="gioushy"&&<small>BEAUTY SALON</small>}</div><div className="mc-who"><small>{t("الاسم","NAME")}</small><b>{m?m.name:t("بطاقة العضوية","Membership card")}</b></div></div>{m?<div className="mc-face">{cardMode==="discount"?<div className="mc-big"><b>{data.discount}%</b><small>{t("خصم على كل زيارة","off every visit")}</small></div>:cardMode==="points"?<div className="mc-big"><b>{count}</b><small>{t("نقطة","points")}</small></div>:<div className="mc-stamps" style={data.stampsPerRow>0?{maxWidth:(Number(data.stampsPerRow)*44+8*Math.max(0,Number(data.stampsPerRow)-1))+"px"}:undefined}>{Array.from({length:goal},(_,i)=><span key={i} className={i<count?"on":""}><i>{i<count?"✓":i+1}</i></span>)}<span className="mc-gift">✧</span></div>}</div>:<div className="mc-empty"><b dir="ltr">LOYALTY</b><small>{t("امسح كود الترابيزة عند الاستقبال","Scan the table code at reception")}</small></div>}<div className="mc-rule"/><div className="mc-bottom"><div className="mc-field"><small>{t("المكافأة","REWARD")}</small><b>{cardMode==="discount"?t("خصم "+data.discount+"٪",data.discount+"% off"):(reward||t("خدمة مجانية","A free service"))}</b></div><div className="mc-field mc-count"><small>{t("الأختام","STAMPS")}</small><b dir="ltr">{count} / {goal}</b></div>{m&&<img className="mc-qr" src="/api/loyalty?memberQr" alt={t("رمز QR الخاص بكارت عضويتك","Your loyalty card QR code")}/>}</div></div></div><div className="phone-caption">{t("كارتك على Google Wallet","Your card on Google Wallet")}</div></div></section>{!m?<section className="band join-band" id="join"><div className="join-copy"><span className="eyebrow">{t("ابدأ من هنا","Start here")}</span><h2>{mode==="restore"?t("استرجاع الكارت","Restore your card"):t("افتح كارتك","Join the loyalty program")}</h2><p>{t("اكتب اسمك ورقم موبايلك والكارت بيتعمل على طول. ونفس الكارت هو اللي بتضيفه على Google Wallet من غير أي تطبيق.","Type your name and number and your card is created instantly. The same card is the one you add to Google Wallet, no app needed.")}</p><ul className="join-points"><li>{t("الكارت بيوصلك على طول","Your card is ready instantly")}</li><li>{t("أضفه على Google Wallet بزرار واحد","One tap adds it to Google Wallet")}</li><li>{t("الأختام والمكافأة على نفس الكارت","Stamps and rewards on the same card")}</li></ul></div><div className="join-form"><form onSubmit={form(async fields=>{const v=await post({action:mode==="restore"?"restore":"register",scan:sessionStorage.getItem("visit"),ref:sessionStorage.getItem("ref"),...fields});if(v.recovery)R(v.recovery);M("card");await refresh()})}>{mode==="restore"?input(t("كود الاسترجاع","Recovery code"),"key"):<>{input(t("الاسم","Name"),"name",{maxLength:70,autoComplete:"given-name"})}{input(t("رقم الموبايل","Phone number"),"phone",{type:"tel",dir:"ltr",autoComplete:"tel"})}</>}{submit(mode==="restore"?"استرجاع":"إنشاء الكارت",mode==="restore"?"Restore card":"Create card")}</form><button className="link" onClick={()=>switchMode(mode==="restore"?"card":"restore")}>{mode==="restore"?t("إنشاء كارت جديد","Create a new card"):t("عندي كارت بالفعل","I already have a card")}</button></div></section>:<section><h2>{cardMode!=="discount"&&count>=goal?t("مكافأتك مستنياك","Your reward is waiting"):t("زيارتك الجاية","Your next visit")}</h2><p>{cardMode==="discount"?t("ورّي كود العضوية للاستقبال عشان ياخد خصم "+data.discount+"٪ على زيارتك.","Show your member code at reception for "+data.discount+"% off your visit."):count>=goal?t("ورّي كود العضوية للاستقبال في الزيارة التالية لتأكيد الخدمة.","Show reception your member number on the next visit to redeem."):t("بعد الحساب، ورّي كارتك للاستقبال لتسجيل الزيارة. زيارة واحدة كل ٢٤ ساعة.","Show your card at checkout. One visit every 24 hours.")}</p><button className="link" onClick={()=>run(async()=>R((await post({action:"recovery"})).recovery))}>{t("عرض كود استرجاع الكارت","Show recovery code")}</button></section>}
  
