@@ -119,7 +119,7 @@ export default function CardSettings({program,programs,onSaved,onBack,onNotify})
    const response=await fetch("/api/loyalty",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"uploadLogo",programId:draft.id,dataUrl})});
    const value=await response.json();
    if(!response.ok)throw Error(value.error||"network");
-   set(field,value.logoUrl);
+   set(field,(typeof location!=="undefined"?location.origin:"")+value.logoUrl);
   }catch{setLogoError("مقدرناش نرفع الصورة. جرّب تاني.")}
   finally{setLogoBusy(false)}
  }
