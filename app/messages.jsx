@@ -68,7 +68,7 @@ export default function Messages({program,onBack}){
     <p>اكتب العرض مرة واحدة، والرسالة بتتظبط باسم كل عميل وأختامه. كل زرار بيفتح واتساب على رقمه.</p>
    </div>
    <div className="editor-head-actions">
-    {onBack&&<button className="link" type="button" onClick={onBack}>رجوع للاستقبال</button>}
+    {onBack&&<button className="link" type="button" onClick={onBack}>رجوع للرئيسية</button>}
    </div>
   </div>
 
