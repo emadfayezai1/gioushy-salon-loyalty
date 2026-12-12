@@ -127,6 +127,9 @@ async function state(req,program){
   invite:card?{code:(await memberInviteCode(env,program.id,card.id)).code||"",invited:await invitedCount(env,program.id,card.id)}:null,
   tier:card?tierFor(await listTiers(env,program.id),await memberVisits(env,program.id,card.id)):null,
   staff:isStaff,
+  subscriptionState:program.subscriptionState||"trial",
+  subscriptionUntil:Number(program.subscriptionUntil||0),
+  trialEnds:Number(program.trialEnds||0),
   tableQr:!!program.tableKey,
   owner,
   staffName:owner?"المالك":person?.name||"",
@@ -427,6 +430,26 @@ export async function POST(req){
    plan:program.plan||"solo",
    state:program.subscriptionState||"trial",
    log:log.map(row=>({id:row.id,kind:row.kind,audience:row.audience,body:row.body,recipients:row.recipients,state:row.state,time:row.time}))
+  });
+ }
+ // The four figures on the dashboard home, plus the last few operations.
+ if(b.action==="homeSummary"){
+  if(!(await manager(req,program)))return fail("forbidden",403);
+  const dayStart=new Date();dayStart.setHours(0,0,0,0);
+  const monthAgo=now-30*86400000;
+  const totals=await db.prepare("SELECT COUNT(*) AS customers FROM members WHERE program_id=?").bind(program.id).first();
+  const active=await db.prepare("SELECT COUNT(DISTINCT member) AS active FROM visits WHERE program_id=? AND kind='visit' AND time>=?").bind(program.id,monthAgo).first();
+  const today=await db.prepare("SELECT COUNT(*) AS stamps FROM visits WHERE program_id=? AND kind='visit' AND time>=?").bind(program.id,dayStart.getTime()).first();
+  const rewards=await db.prepare("SELECT COUNT(*) AS rewards FROM visits WHERE program_id=? AND kind='reward'").bind(program.id).first();
+  const names={};
+  (await db.prepare("SELECT id,name FROM members WHERE program_id=?").bind(program.id).all()).results?.forEach(row=>{names[row.id]=row.name||""});
+  const recent=(await db.prepare("SELECT member,kind,time FROM visits WHERE program_id=? ORDER BY time DESC LIMIT 4").bind(program.id).all()).results||[];
+  return json({
+   customers:Number(totals?.customers)||0,
+   activeCards:Number(active?.active)||0,
+   stampsToday:Number(today?.stamps)||0,
+   rewardsRedeemed:Number(rewards?.rewards)||0,
+   recent:recent.map(row=>({name:names[row.member]||"",kind:row.kind,time:Number(row.time)||0}))
   });
  }
  if(b.action==="activity"){
@@ -1002,4 +1025,4 @@ export async function POST(req){
   return json({notice:"redeemed",record,walletSynced});
  }
  return fail("details");
-}
+     }
