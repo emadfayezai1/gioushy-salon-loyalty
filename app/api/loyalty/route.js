@@ -303,12 +303,20 @@ export async function POST(req){
   const email=String(b.email||"").trim().toLowerCase();
   const window_=ownerAttempts.get(email);
   if(window_&&window_.count>=8&&Date.now()-window_.at<600000)return fail("tooMany",429);
+  // An email nobody registered is not a wrong password: say so, so the page can
+  // offer sign-up instead of accusing the person of a bad password.
+  const known=await database(env).prepare("SELECT id,program_id FROM staff WHERE email=? AND role='owner' AND active=1").bind(email).first();
+  if(!known)return fail("noAccount",404);
   const result=await loginOwner(env,email,b.password);
   if(result.error){
    ownerAttempts.set(email,{count:(window_&&Date.now()-window_.at<600000?window_.count:0)+1,at:Date.now()});
    return fail(result.error,result.error==="auth"?403:400);
   }
   ownerAttempts.delete(email);
+  // An account whose business was removed has nowhere to land: say it plainly
+  // instead of sending the person to a card they cannot pass.
+  const place=await database(env).prepare("SELECT id FROM programs WHERE id=?").bind(String(result.staff.programId||"")).first();
+  if(!place)return fail("noPlace",409);
   return json({ok:true,staffName:result.staff.name,staffRole:"owner",programId:result.staff.programId},200,session(PIN_COOKIE,result.token,28800));
  }
  if(b.action==="ownerAccount"){
