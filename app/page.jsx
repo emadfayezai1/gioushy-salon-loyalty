@@ -42,7 +42,7 @@ function SiteHead({t,en,setEn,platform}){
    <a href="#faq">{t("الأسئلة الشائعة","FAQ")}</a>
   </nav>
   <div className="lp-head-actions">
-   <button type="button" className="lp-lang" onClick={()=>setEn(!en)}>{en?"العربية":"English"}</button>
+   
    <a className="lp-signin" href="/login">{t("تسجيل الدخول","Sign in")}</a>
    <a className="lp-try" href="/signup">{t("جرب مجاناً","Try free")}</a>
   </div>
@@ -189,7 +189,7 @@ function SignupPage({t,en,setEn,platform,onDone}){
   finally{BUSY(false)}
  }
  return <main className="lp-auth">
-  <div className="lp-auth-top"><a className="lp-brand" href="/"><span className="lp-brand-mark">EF</span><span>{platform}</span></a><button type="button" className="lp-lang" onClick={()=>setEn(!en)}>{en?"العربية":"English"}</button></div>
+  <div className="lp-auth-top"><a className="lp-brand" href="/"><span className="lp-brand-mark">EF</span><span>{platform}</span></a></div>
   <div className="lp-auth-card">
    <h1>{t("إنشاء حساب جديد","Create a new account")}</h1>
    <p>{t("أربع خانات بس، وبعدها تصمم كارتك على طول","Four fields only, then you design your card")}</p>
@@ -236,7 +236,7 @@ function LoginPage({t,en,setEn,platform}){
   finally{BUSY(false)}
  }
  return <main className="lp-auth">
-  <div className="lp-auth-top"><a className="lp-brand" href="/"><span className="lp-brand-mark">EF</span><span>{platform}</span></a><button type="button" className="lp-lang" onClick={()=>setEn(!en)}>{en?"العربية":"English"}</button></div>
+  <div className="lp-auth-top"><a className="lp-brand" href="/"><span className="lp-brand-mark">EF</span><span>{platform}</span></a></div>
   <div className="lp-auth-card">
    <h1>{t("تسجيل الدخول","Sign in")}</h1>
    <p>{t("بإيميل المحل وكلمة السر","With your shop email and password")}</p>
@@ -418,7 +418,7 @@ useEffect(()=>{setMounted(true)},[]);
   return d;
  }
  useEffect(()=>{
-  E(localStorage.getItem("lang")==="en");
+  E(false);
   setOrigin(location.origin);
   const ref=new URLSearchParams(location.search).get("ref");
   if(ref){sessionStorage.setItem("ref",ref.toUpperCase());history.replaceState(null,"",location.pathname);}
