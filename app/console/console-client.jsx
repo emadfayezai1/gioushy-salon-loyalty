@@ -156,6 +156,17 @@ export default function Console(){
   </section>}
 
   {tab==="places"&&<section className="cn-body">
+   <div className="cn-prune-row">
+    <button type="button" className="cn-prune" onClick={async()=>{
+     setNote("");
+     try{
+      const result=await post({action:"consolePlacesPrune"});
+      setNote("اتشال "+result.removed+" مكان فاضي.");
+      await loadAll();
+     }catch{setNote("ماحصلش التنضيف.")}
+    }}>تنضيف الأماكن الفاضية</button>
+    <small>بيشيل الأماكن اللي ملهاش ولا عميل، وبيسيب أي محل فيه عملاء.</small>
+   </div>
    {places.length===0?<p className="cn-empty">لسه مفيش أماكن مسجلة.</p>:
     <div className="cn-places">
      {places.map(place=>
