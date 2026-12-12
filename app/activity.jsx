@@ -103,7 +103,7 @@ export default function Activity({program,onBack,onGo}){
      <div className="ac-body">
       <small>{data?.shopName||program?.shopName||"المحل"}</small>
       <b>{eventText(row,goal)}</b>
-      <small>{row.name} · {row.phone?row.phone:"بدون هاتف"}</small>
+      <small>{row.name} · {row.phone?<span dir="ltr">{row.phone}</span>:"بدون هاتف"}</small>
      </div>
      <div className="ac-meta">
       <small>{whenText(row.time)}</small>
