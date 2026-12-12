@@ -179,7 +179,12 @@ export async function GET(req){
  const program=scanKey
   ? await resolveProgramByTableKey(env,scanKey)
   : await resolveProgram(env,url.searchParams.get("program"));
- if(!program)return json({error:"notFound"},404);
+ if(!program){
+  const sessionProgram=await staffSessionProgram(env,cookie(req,PIN_COOKIE)).catch(()=>"");
+  const person=sessionProgram?await staffFromCookie(env,sessionProgram,cookie(req,PIN_COOKIE)).catch(()=>null):null;
+  if(person)return json({ok:true,staff:true,staffRole:person.role,staffName:person.name,noProgram:true,platform:{name:platformName(env)}});
+  return json({error:"notFound"},404);
+ }
  const report=url.searchParams.get("export");
  if(report!==null){
   if(!(await manager(req,program)))return json({},403);
@@ -365,6 +370,17 @@ export async function POST(req){
   const result=await saveStaff(env,program.id,b.staff&&typeof b.staff==="object"?b.staff:b);
   if(result.error)return fail(result.error);
   return json({staff:result.staff,list:await listStaff(env,program.id)});
+ }
+ if(b.action==="ownerCreateProgram"){
+  const sessionProgram=await staffSessionProgram(env,cookie(req,PIN_COOKIE)).catch(()=>"");
+  const person=sessionProgram?await staffFromCookie(env,sessionProgram,cookie(req,PIN_COOKIE)).catch(()=>null):null;
+  if(!person||person.role!=="owner")return fail("auth",401);
+  const businessName=String(b.businessName||"").trim().slice(0,60);
+  if(!businessName)return fail("details");
+  const created=await createProgram(env,{name:businessName,shopName:businessName,slug:b.slug||businessName});
+  if(created.error)return fail(created.error,created.error==="slugTaken"?409:400);
+  await db.prepare("UPDATE staff SET program_id=? WHERE id=?").bind(created.program.id,person.id).run();
+  return json({ok:true,programId:created.program.id,slug:created.slug});
  }
  if(b.action==="businessSignup"){
   const businessName=String(b.businessName||"").trim().slice(0,60);
@@ -1025,4 +1041,4 @@ export async function POST(req){
   return json({notice:"redeemed",record,walletSynced});
  }
  return fail("details");
-     }
+}
