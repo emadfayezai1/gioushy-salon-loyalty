@@ -384,8 +384,8 @@ export async function POST(req){
  if(b.action==="notifyStatus"){
   if(!(await manager(req,program)))return fail("forbidden",403);
   const cycle=cycleWindow(program,now);
-  const settings=await db.prepare("SELECT notifications_included FROM platform_settings WHERE id=1").first().catch(()=>null);
-  const allowance=Number(settings?.notifications_included||0);
+  const settings=await db.prepare("SELECT notifications_included,notifications_multi FROM platform_settings WHERE id=1").first().catch(()=>null);
+  const allowance=Number((program.plan==="multi"?settings?.notifications_multi:settings?.notifications_included)||0);
   const used=await notificationUsage(env,program.id,cycle.start);
   const log=await listNotifications(env,program.id,10);
   return json({
