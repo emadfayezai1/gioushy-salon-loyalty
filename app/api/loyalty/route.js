@@ -534,6 +534,34 @@ export async function POST(req){
    await logPlatform(env,{kind:"place",target:id,note:"deleted"});
    return json({ok:true});
   }
+  // Deliberate removal of a test place together with its owner account. It
+  // needs the id typed twice, because the ordinary delete refuses a place
+  // someone signs in to.
+  if(b.action==="consolePlaceForceDelete"){
+   const id=String(b.id||"").trim();
+   if(!id||id!==String(b.confirm||"").trim())return fail("details");
+   if(id===DEFAULT_PROGRAM_ID)return fail("forbidden",403);
+   await db2.prepare("DELETE FROM staff WHERE program_id=?").bind(id).run().catch(()=>{});
+   await db2.prepare("DELETE FROM members WHERE program_id=?").bind(id).run().catch(()=>{});
+   await db2.prepare("DELETE FROM visits WHERE program_id=?").bind(id).run().catch(()=>{});
+   await db2.prepare("DELETE FROM notification_log WHERE program_id=?").bind(id).run().catch(()=>{});
+   await db2.prepare("DELETE FROM programs WHERE id=?").bind(id).run().catch(()=>{});
+   await logPlatform(env,{kind:"place",target:id,note:"force deleted with its owner account"});
+   return json({ok:true,id});
+  }
+  // Clearing test customers by a name pattern, never by a bare wildcard.
+  if(b.action==="consoleMembersPurge"){
+   const programId=String(b.programId||"").trim();
+   const pattern=String(b.pattern||"").trim();
+   if(!programId||pattern.length<4)return fail("details");
+   const rows=(await db2.prepare("SELECT id,name FROM members WHERE program_id=? AND name LIKE ?").bind(programId,"%"+pattern+"%").all()).results||[];
+   for(const row of rows){
+    await db2.prepare("DELETE FROM members WHERE id=?").bind(row.id).run().catch(()=>{});
+    await db2.prepare("DELETE FROM visits WHERE member_id=?").bind(row.id).run().catch(()=>{});
+   }
+   await logPlatform(env,{kind:"place",target:programId,note:"purged "+rows.length+" test customers"});
+   return json({ok:true,removed:rows.length});
+  }
   if(b.action==="consolePlacesPrune"){
    const rows=(await db2.prepare("SELECT id,shop_name FROM programs WHERE id<>'"+DEFAULT_PROGRAM_ID+"' AND id NOT IN (SELECT DISTINCT program_id FROM members) AND id NOT IN (SELECT program_id FROM staff WHERE role='owner' AND program_id IS NOT NULL AND program_id<>'')").all()).results||[];
    let removed=0;
