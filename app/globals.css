@@ -1316,3 +1316,6 @@ main:has(.editor) .customer-row{border-radius:16px;box-shadow:var(--shadow-1)}
 .hm-op b{font-size:14px;color:#241f1a}
 .hm-op small{margin-inline-start:auto;color:#8a7f70;font-size:12px}
 .hm-empty{color:#8a7f70;font-size:13px;padding:8px 0}
+.dh-trial.paid{background:#eef7f1;border-color:#cfe9db}
+.dh-trial.paid h2{color:#1f6b47}
+.hm-action span svg,.hm-card-mark svg,.hm-fig span svg,.hm-op span svg,.hm-eye svg{display:block}
