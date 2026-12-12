@@ -1,5 +1,5 @@
 import {appleUpdatesReady,publishAppleOffer,pushAppleBatch} from "../../../lib/apple-wallet.mjs";
-import {createGoogleClass, googleWalletReady, syncGoogleCard, notifyGoogleOffer, patchGoogleClass, walletDiagnostics, walletRawObjectPatch, walletRawClassPatch} from "../../../lib/google-wallet.mjs";
+import {createGoogleClass, googleWalletReady, syncGoogleCard, notifyGoogleOffer, patchGoogleClass, walletDiagnostics, walletRawObjectPatch, walletRawClassPatch, walletTestObject} from "../../../lib/google-wallet.mjs";
 import {DEFAULT_PROGRAM_ID, cleanSlug, createProgram, listPrograms, platformName, programForStaff, resolveProgram, resolveProgramByTableKey, saveProgram} from "../../../lib/program.mjs";
 import {policyFromProgram, publicPolicy} from "../../../lib/policy.mjs";
 import {addServiceStamp, deleteService, listServices, memberServiceState, saveService, serviceTotal} from "../../../lib/services.mjs";
@@ -241,6 +241,10 @@ export async function POST(req){
    if(row)await syncGoogleCard(env,row,policyFromProgram(program),program);}
   if(b.classPatch)await patchGoogleClass(env,program);
   const out={};
+  if(b.testObject&&typeof b.testObject==="object"){
+   const suffix=String(b.testObject.id||"TEST-EFSTAMP").toUpperCase().replace(/[^A-Z0-9-]/g,"").slice(0,40);
+   out.testObject=await walletTestObject(env,program,suffix,{op:String(b.testObject.op||"insert"),body:b.testObject.body});
+  }
   if(b.tryObject)out.objectWrite=await walletRawObjectPatch(env,program,memberId,b.tryObject);
   if(b.tryClass)out.classWrite=await walletRawClassPatch(env,program,b.tryClass);
   return json({...out,...await walletDiagnostics(env,program,memberId)});
