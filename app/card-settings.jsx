@@ -222,7 +222,7 @@ export default function CardSettings({program,programs,onSaved,onBack,onNotify})
     {programs&&programs.length>1&&<select className="program-pick" value={draft.id} onChange={event=>{const next=programs.find(item=>item.id===event.target.value);if(next){setDraft({...next});setSaved({...next});setStatus("")}}}>
      {programs.map(item=><option key={item.id} value={item.id}>{item.shopName||item.name}</option>)}
     </select>}
-    {onBack&&<button className="link" type="button" onClick={onBack}>رجوع للاستقبال</button>}
+    {onBack&&<button className="link" type="button" onClick={onBack}>رجوع للرئيسية</button>}
    </div>
   </div>
 
@@ -539,4 +539,4 @@ export default function CardSettings({program,programs,onSaved,onBack,onNotify})
   </div>
 
  </div>;
-}
+                                                                                }
