@@ -398,6 +398,65 @@ export async function POST(req){
    log:log.map(row=>({id:row.id,kind:row.kind,audience:row.audience,body:row.body,recipients:row.recipients,state:row.state,time:row.time}))
   });
  }
+ if(b.action==="activity"){
+  if(!(await manager(req,program)))return fail("forbidden",403);
+  const kind=["all","stamp","reward","join"].includes(b.kind)?b.kind:"all";
+  const search=String(b.search||"").trim().slice(0,60);
+  const page=Math.max(0,Number(b.page)||0);
+  const perPage=20;
+  const names={};
+  (await db.prepare("SELECT id,name,phone,created_at FROM members WHERE program_id=?").bind(program.id).all()).results?.forEach(row=>{names[row.id]=row});
+  // Stamps come from the visit log; the ordinal is that member's own count, so
+  // the entry can read "a new stamp (3 of 5)" the way the reference does.
+  const visits=(await db.prepare("SELECT id,member,time FROM visits WHERE program_id=? AND kind='visit' ORDER BY time DESC LIMIT 500").bind(program.id).all()).results||[];
+  const seen={};
+  const stampEntries=visits.map(row=>{
+   const member=row.member;
+   const total=visits.filter(item=>item.member===member).length;
+   seen[member]=(seen[member]||0)+1;
+   const ordinal=Math.max(1,total-seen[member]+1);
+   return {id:"v-"+row.id,kind:"stamp",member,time:Number(row.time)||0,ordinal};
+  });
+  const rewards=(await db.prepare("SELECT id,member,service,time FROM rewards WHERE member IN (SELECT id FROM members WHERE program_id=?) ORDER BY time DESC LIMIT 300").bind(program.id).all()).results||[];
+  const rewardEntries=rewards.map(row=>({id:"r-"+row.id,kind:"reward",member:row.member,time:Number(row.time)||0,service:row.service||""}));
+  const joinEntries=Object.keys(names).map(id=>({id:"j-"+id,kind:"join",member:id,time:Number(names[id].created_at)||0})).filter(row=>row.time>0);
+  const all=[...stampEntries,...rewardEntries,...joinEntries].sort((a,b)=>b.time-a.time);
+  const matches=row=>{
+   if(kind!=="all"&&row.kind!==kind)return false;
+   if(!search)return true;
+   const info=names[row.member]||{};
+   const hay=(String(info.name||"")+" "+String(info.phone||"")+" "+String(row.member||"")).toLowerCase();
+   return hay.includes(search.toLowerCase());
+  };
+  const filtered=all.filter(matches);
+  const rows=filtered.slice(page*perPage,page*perPage+perPage).map(row=>{
+   const info=names[row.member]||{};
+   return {
+    id:row.id,
+    kind:row.kind,
+    name:info.name||row.member,
+    phone:info.phone||"",
+    member:row.member,
+    time:row.time,
+    ordinal:row.ordinal||0,
+    service:row.service||""
+   };
+  });
+  return json({
+   rows,
+   total:filtered.length,
+   page,
+   perPage,
+   counts:{
+    all:all.length,
+    stamp:stampEntries.length,
+    reward:rewardEntries.length,
+    join:joinEntries.length
+   },
+   goal:policyFromProgram(program).goal,
+   shopName:program.shopName||""
+  });
+ }
  if(b.action==="analytics"){
   if(!(await manager(req,program)))return fail("forbidden",403);
   const policy=policyFromProgram(program);
