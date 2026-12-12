@@ -287,7 +287,7 @@ export default function CardSettings({program,programs,onSaved,onBack,onNotify})
      {draft.logoUrl&&<img className="logo-thumb" src={draft.logoUrl} alt=""/>}
     </div>
     <div className="chips-row">
-     <button type="button" className="chip-btn" onClick={()=>set("logoUrl",BRAND_SQUARE)}>لوجو جيوشي</button>
+     {draft.id==="gioushy"&&<button type="button" className="chip-btn" onClick={()=>set("logoUrl",BRAND_SQUARE)}>لوجو جيوشي</button>}
      <button type="button" className="chip-btn" onClick={()=>set("logoUrl","")}>من غير لوجو</button>
     </div>
    </Field>
@@ -297,7 +297,7 @@ export default function CardSettings({program,programs,onSaved,onBack,onNotify})
      {draft.wideLogoUrl&&<img className="logo-thumb wide" src={draft.wideLogoUrl} alt=""/>}
     </div>
     <div className="chips-row">
-     <button type="button" className="chip-btn" onClick={()=>set("wideLogoUrl",BRAND_WIDE)}>لوجو جيوشي العريض</button>
+     {draft.id==="gioushy"&&<button type="button" className="chip-btn" onClick={()=>set("wideLogoUrl",BRAND_WIDE)}>لوجو جيوشي العريض</button>}
      <button type="button" className="chip-btn" onClick={()=>set("wideLogoUrl","")}>من غير لوجو</button>
     </div>
    </Field>
