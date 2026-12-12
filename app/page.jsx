@@ -589,10 +589,10 @@ const appScreen=node=><div className="app-screen">{node}{bottomNav}</div>;
  const onPlatformRoot=!tenant()&&!scanProgram&&!visitKey();
  const setEn=v=>{E(v);try{localStorage.setItem("lang",v?"en":"ar")}catch{}};
  const pagePath=(()=>{try{return (location.pathname||"/").replace(/\/+$/,"")||"/"}catch{return "/"}})();
- if(loaded&&onPlatformRoot&&!data.staff&&!data.member&&mode!=="admin"){
+ if(loaded&&onPlatformRoot&&!data.staff&&mode!=="admin"){
   const brand=data.platform?.name||"EF Stamp";
   if(pagePath==="/signup")return <SignupPage t={t} en={en} setEn={setEn} platform={brand} onDone={()=>refresh().catch(()=>{})}/>;
-  if(pagePath==="/login")return <LoginPage t={t} en={en} setEn={setEn} platform={brand}/>;
+  if(pagePath==="/login")return <LoginPage t={t} en={en} setEn={setEn} platform={brand}/>;if(!data.member)return <Landing t={t} en={en} setEn={setEn} platform={brand}/>;
   return <Landing t={t} en={en} setEn={setEn} platform={brand}/>;
  }
  // The customer page for a business (never the platform root): a focused join
