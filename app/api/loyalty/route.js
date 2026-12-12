@@ -524,6 +524,9 @@ export async function POST(req){
    const id=String(b.id||"").trim();
    if(!id)return fail("details");
    if(id===DEFAULT_PROGRAM_ID)return fail("forbidden",403);
+   // A place an owner signs in to is never deleted, whatever state it is in.
+   const owned=await db2.prepare("SELECT id FROM staff WHERE program_id=? AND role='owner' LIMIT 1").bind(id).first().catch(()=>null);
+   if(owned)return json({error:"hasOwner"},409);
    await db2.prepare("DELETE FROM members WHERE program_id=?").bind(id).run().catch(()=>{});
    await db2.prepare("DELETE FROM visits WHERE program_id=?").bind(id).run().catch(()=>{});
    await db2.prepare("DELETE FROM notification_log WHERE program_id=?").bind(id).run().catch(()=>{});
@@ -532,7 +535,7 @@ export async function POST(req){
    return json({ok:true});
   }
   if(b.action==="consolePlacesPrune"){
-   const rows=(await db2.prepare("SELECT id,shop_name FROM programs WHERE id<>'"+DEFAULT_PROGRAM_ID+"' AND id NOT IN (SELECT DISTINCT program_id FROM members)").all()).results||[];
+   const rows=(await db2.prepare("SELECT id,shop_name FROM programs WHERE id<>'"+DEFAULT_PROGRAM_ID+"' AND id NOT IN (SELECT DISTINCT program_id FROM members) AND id NOT IN (SELECT program_id FROM staff WHERE role='owner' AND program_id IS NOT NULL AND program_id<>'')").all()).results||[];
    let removed=0;
    for(const row of rows){
     await db2.prepare("DELETE FROM programs WHERE id=?").bind(row.id).run().catch(()=>{});
