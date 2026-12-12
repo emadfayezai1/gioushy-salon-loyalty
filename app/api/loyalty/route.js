@@ -552,7 +552,7 @@ export async function POST(req){
   if(!(await isConsole(req,env)))return fail("forbidden",403);
   const db2=database(env);
   if(b.action==="consoleOverview"){
-   const programs=await db2.prepare("SELECT COUNT(*) AS total FROM programs").all().catch(()=>({results:[]}));
+   const programs=await db2.prepare("SELECT COUNT(*) AS total FROM programs WHERE id<>'default'").all().catch(()=>({results:[]}));
    const rows=(await db2.prepare("SELECT id,shop_name,slug,plan,subscription_state,trial_ends,subscription_until FROM programs").all()).results||[];
    const nowMs=Date.now();
    let trial=0,active=0,stopped=0,expired=0;
@@ -625,7 +625,7 @@ export async function POST(req){
    return json({ok:true,removed});
   }
   if(b.action==="consolePlaces"){
-   const rows=(await db2.prepare("SELECT id,shop_name,slug,plan,subscription_state,trial_ends,subscription_until,created FROM programs ORDER BY created DESC").all()).results||[];
+   const rows=(await db2.prepare("SELECT id,shop_name,slug,plan,subscription_state,trial_ends,subscription_until,created FROM programs WHERE id<>'default' ORDER BY created DESC").all()).results||[];
    const nowMs=Date.now();
    return json({places:rows.map(row=>{
     const state=String(row.subscription_state||"trial");
