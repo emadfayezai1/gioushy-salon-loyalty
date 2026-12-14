@@ -718,8 +718,8 @@ const appScreen=node=><div className="app-screen">{node}{bottomNav}</div>;
   </div>
   <details className="gate-staff">
    <summary>{t("الاستقبال والموظفين","Reception and staff")}</summary>
-   <form onSubmit={form(async f=>{await post({action:"staff",...f});await refresh()})}>{input(t("كلمة مرور الاستقبال","Reception password"),"key",{type:"password"})}{submit("دخول","Sign in")}</form>
-   <form onSubmit={form(async f=>{await post({action:"staffPin",...f});await refresh()})}>{input(t("الرقم السري بتاعك","Your PIN"),"pin",{type:"password",inputMode:"numeric",dir:"ltr",maxLength:6})}{submit("دخول بالرقم السري","Sign in with PIN")}</form>
+   <form onSubmit={form(async f=>{await post({action:"staff",...f});location.href="/app"})}>{input(t("كلمة مرور الاستقبال","Reception password"),"key",{type:"password"})}{submit("دخول","Sign in")}</form>
+   <form onSubmit={form(async f=>{const v=await post({action:"staffPin",...f});location.href=v.programId?("/app?program="+encodeURIComponent(v.programId)):"/app"})}>{input(t("الرقم السري بتاعك","Your PIN"),"pin",{type:"password",inputMode:"numeric",dir:"ltr",maxLength:6})}{submit("دخول بالرقم السري","Sign in with PIN")}</form>
   </details>
  </section>{data.setupOpen&&<p className="editor-note">{t("لسه مفيش حساب لصاحب المحل. الإعداد بيتم من لينك التفعيل.","No owner account yet. Setup happens through the activation link.")}</p>}</>)):<>
  <section>
