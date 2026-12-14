@@ -710,7 +710,7 @@ const appScreen=node=><div className="app-screen">{node}{bottomNav}</div>;
    <span className="eyebrow">{t("صاحب المحل","Owner")}</span>
    <h2>{t("ادخل على لوحة محلك","Open your dashboard")}</h2>
    <p>{t("الإيميل وكلمة السر اللي عملت بيهم حساب المحل.","The email and password you signed your shop up with.")}</p>
-   <form onSubmit={form(async f=>{await post({action:"ownerLogin",...f});await refresh()})}>
+   <form onSubmit={form(async f=>{const v=await post({action:"ownerLogin",...f});location.href=v.programId?("/app?program="+encodeURIComponent(v.programId)):"/app"})}>
     {input(t("إيميل صاحب المحل","Owner email"),"email",{type:"email",dir:"ltr",autoComplete:"email"})}
     {input(t("كلمة السر","Password"),"password",{type:"password",autoComplete:"current-password"})}
     {submit("دخول صاحب المحل","Owner sign in")}
